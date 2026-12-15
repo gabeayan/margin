@@ -162,3 +162,21 @@ test('theme toggle switches to dark', async ({ page }) => {
   const t2 = await page.evaluate(() => document.documentElement.dataset.theme);
   expect(new Set([t, t2])).toEqual(new Set(['dark', 'light']));
 });
+
+test('gearbox ratio can be typed, and a doubled final drive is flagged', async ({ page }) => {
+  await freshTool(page, 'drivetrain');
+  const ratio = page.getByTestId('stage-ratio-0');
+  await ratio.fill('3.2');
+  await ratio.press('Enter');
+  await expect(page.getByTestId('dt-gear-0')).toHaveValue('54'); // 17 × 3.2 = 54.4 → 54
+  await expect(page.getByTestId('double-ratio-warning')).toHaveCount(0);
+  const text = (await page.getByTestId('gearbox-ratio').innerText()).match(/= ([\d.]+)/)![1]!;
+  const fd = page.getByTestId('final-drive');
+  await fd.fill(text);
+  await fd.press('Enter');
+  const warning = page.getByTestId('double-ratio-warning');
+  await expect(warning).toBeVisible();
+  await warning.getByRole('button', { name: 'Set to 1' }).click();
+  await expect(fd).toHaveValue('1');
+  await expect(warning).toHaveCount(0);
+});

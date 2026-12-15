@@ -27,6 +27,7 @@ Reference abbreviations:
 - **D-015 Playwright version.** 1.57.0 with its matching Chromium; CI installs the browser with `playwright install --with-deps chromium`.
 - **D-016 Recompute independence.** `scripts/recompute.mjs` never imports engine code for the "independent" side: G1 and B1 use the textbook's published answers (Shigley Ex. 14-4, Ex. 11-4); G2, G3, B2, B3 and D1–D3 are re-derived in the script from the cited equations (AGMA in US units). Tolerance 1 % for published answers (rounded in the book), 0.1 % or tighter otherwise.
 - **D-017 CI runner pinned to ubuntu-24.04.** `ubuntu-latest` moved to 26.04, which Playwright 1.57 cannot install browser dependencies for. Pinned until Playwright is upgraded.
+- **D-018 Gearbox ratio entry and double-count warning.** User feedback: the gearbox ratio was entered as the final drive as well as through the tooth counts, so speed came out about 9× too low. The Drivetrain step now has a Gearbox section where each stage takes tooth counts or a ratio; a typed ratio sets the gear to the nearest whole tooth count with the current pinion (the gear checks need real teeth). The final drive is relabelled "extra reduction after the gearbox". When it is within 3 % of the gearbox ratio (and above 1.5) the page warns and offers "Set to 1". The 3 % threshold is a UX heuristic, not engineering data.
 
 ## Engineering decisions
 

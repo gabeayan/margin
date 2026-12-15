@@ -1,6 +1,8 @@
-import { fromRpm, type CaseResult } from '@margin/engine';
+import { fromRpm, type CaseResult, type Stage } from '@margin/engine';
+import { useEffect, useId, useState } from 'react';
 import { NumberField, SelectField } from '../components/fields';
 import { useStore } from '../state/store';
+import { gearboxRatio, gearTeethForRatio } from '../gearbox';
 import { show } from '../units';
 
 function CaseTable({ c, title }: { c: CaseResult | null; title: string }) {
@@ -60,6 +62,10 @@ function CaseTable({ c, title }: { c: CaseResult | null; title: string }) {
           </dd>
         </div>
         <div>
+          <dt>Gearbox ratio</dt>
+          <dd className="num">{gearboxRatio(design.stages).toFixed(3)} : 1</dd>
+        </div>
+        <div>
           <dt>Overall ratio</dt>
           <dd className="num">{c.overallRatio.toFixed(2)} : 1</dd>
         </div>
@@ -68,10 +74,72 @@ function CaseTable({ c, title }: { c: CaseResult | null; title: string }) {
   );
 }
 
+function RatioField({ stage, index }: { stage: Stage; index: number }) {
+  const { patch } = useStore();
+  const id = useId();
+  const actual = stage.gearTeeth / stage.pinionTeeth;
+  const shown = Number.isFinite(actual) ? actual.toFixed(3) : '';
+  const [text, setText] = useState(shown);
+  const [focused, setFocused] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focused) setText(shown);
+  }, [shown, focused]);
+  const commit = () => {
+    const r = Number(text.trim());
+    if (text.trim() === shown) return setError(null);
+    if (!Number.isFinite(r) || r < 1) {
+      setError('Enter a ratio of 1 or more, for example 3.2.');
+      return;
+    }
+    setError(null);
+    patch([
+      {
+        path: ['stages', index, 'gearTeeth'],
+        value: gearTeethForRatio(r, stage.pinionTeeth),
+      },
+    ]);
+  };
+  return (
+    <div className={`field${error ? ' has-error' : ''}`}>
+      <label htmlFor={id}>{stage.label} ratio</label>
+      <div className="input-row">
+        <input
+          id={id}
+          inputMode="decimal"
+          autoComplete="off"
+          value={text}
+          data-testid={`stage-ratio-${index}`}
+          aria-describedby={`${id}-help`}
+          aria-invalid={error ? true : undefined}
+          onFocus={() => setFocused(true)}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => {
+            setFocused(false);
+            commit();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commit();
+          }}
+        />
+        <span className="unit static">: 1</span>
+      </div>
+      <p className={error ? 'error' : 'help'} id={`${id}-help`}>
+        {error ?? 'Type a ratio and Margin sets the gear to the nearest whole tooth count.'}
+      </p>
+    </div>
+  );
+}
+
 export function DrivetrainPage() {
   const { design, evaluation, patch } = useStore();
   const dt = evaluation.drivetrain;
   const curve = design.drivetrain.torqueCurve;
+  const gbRatio = gearboxRatio(design.stages);
+  const fd = design.drivetrain.finalDriveRatio;
+  // UX heuristic, not engineering data: a final drive equal to the gearbox ratio is almost always
+  // the gearbox entered twice (DECISIONS D-018).
+  const looksDoubled = design.stages.length > 0 && fd > 1.5 && Math.abs(fd / gbRatio - 1) < 0.03;
   return (
     <div className="page">
       <header className="page-head">
@@ -167,7 +235,7 @@ export function DrivetrainPage() {
           </details>
         </section>
         <section className="panel" aria-labelledby="cvt-h">
-          <h2 id="cvt-h">CVT, final drive and wheels</h2>
+          <h2 id="cvt-h">CVT, after-gearbox drive and wheels</h2>
           <NumberField
             path={['drivetrain', 'cvtLow']}
             label="CVT low ratio"
@@ -195,11 +263,28 @@ export function DrivetrainPage() {
           />
           <NumberField
             path={['drivetrain', 'finalDriveRatio']}
-            label="Final drive ratio after the gearbox"
+            label="Extra reduction after the gearbox (chain or sprocket)"
             q="none"
             min={0}
-            help="Use 1 if the gearbox output drives the axle directly."
+            testId="final-drive"
+            help="Only a reduction between the gearbox output and the axle. Do not enter the gearbox ratio here: it comes from the tooth counts in the Gearbox section. Use 1 if the gearbox output drives the axle directly."
           />
+          {looksDoubled ? (
+            <div className="warn-box" role="alert" data-testid="double-ratio-warning">
+              <p>
+                <strong>Gearbox counted twice?</strong> This value ({fd.toFixed(3)}) matches your
+                gearbox ratio ({gbRatio.toFixed(3)}), which Margin already takes from the tooth
+                counts. If nothing reduces speed between the gearbox and the axle, it should be 1.
+              </p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => patch([{ path: ['drivetrain', 'finalDriveRatio'], value: 1 }])}
+              >
+                Set to 1
+              </button>
+            </div>
+          ) : null}
           <NumberField
             path={['drivetrain', 'finalDriveEfficiency']}
             label="Final drive efficiency (0–1)"
@@ -232,23 +317,49 @@ export function DrivetrainPage() {
           />
         </section>
       </div>
-      <section className="panel" aria-labelledby="eff-h">
-        <h2 id="eff-h">Mesh efficiencies</h2>
+      <section className="panel" aria-labelledby="gb-h">
+        <h2 id="gb-h">Gearbox</h2>
         <p className="help">
-          Shigley §18-2: about 1–2 % loss per mesh. Dudley Table 2.1: external spur gears 97–99.5 %.
+          Enter each stage as tooth counts, or type the ratio you want and Margin picks the gear
+          tooth count. Tooth size, face width and materials are set on the Gears step. Mesh
+          efficiency: Shigley §18-2 gives about 1–2 % loss per mesh; Dudley Table 2.1 gives 97–99.5
+          % for external spur gears.
         </p>
-        <div className="grid-fields">
-          {design.stages.map((s, i) => (
+        {design.stages.map((s, i) => (
+          <div className="grid-fields gearbox-row" key={s.id}>
             <NumberField
-              key={s.id}
+              path={['stages', i, 'pinionTeeth']}
+              label={`${s.label} pinion teeth`}
+              q="none"
+              integer
+              testId={`dt-pinion-${i}`}
+            />
+            <NumberField
+              path={['stages', i, 'gearTeeth']}
+              label={`${s.label} gear teeth`}
+              q="none"
+              integer
+              testId={`dt-gear-${i}`}
+            />
+            <RatioField stage={s} index={i} />
+            <NumberField
               path={['stages', i, 'meshEfficiency']}
               label={`${s.label} mesh efficiency (0–1)`}
               q="none"
               min={0}
               max={1}
             />
-          ))}
-        </div>
+          </div>
+        ))}
+        <p className="gearbox-total" data-testid="gearbox-ratio">
+          Gearbox ratio:{' '}
+          <span className="num">
+            {design.stages.length
+              ? design.stages.map((s) => `${s.gearTeeth}/${s.pinionTeeth}`).join(' × ') +
+                ` = ${gbRatio.toFixed(3)} : 1`
+              : 'no stages yet (add one on the Gears step)'}
+          </span>
+        </p>
       </section>
       <section className="panel results" aria-labelledby="res-h" aria-live="polite">
         <h2 id="res-h">Results</h2>
