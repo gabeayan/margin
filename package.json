@@ -1,0 +1,20 @@
+{
+  "name": "margin-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm --filter @margin/engine build && pnpm --filter @margin/tool build && pnpm --filter @margin/site build && node scripts/assemble.mjs",
+    "preview": "node scripts/serve.mjs",
+    "e2e": "playwright test",
+    "site:screenshots": "node scripts/screenshots.mjs",
+    "recompute": "node scripts/recompute.mjs",
+    "scan": "node scripts/scan.mjs"
+  },
+  "devDependencies": {}
+}
