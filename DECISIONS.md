@@ -26,6 +26,7 @@ Reference abbreviations:
 - **D-014 Removed unsourced UI hints.** Overload factor labels show only Shigley Fig. 14-17's own categories (no "electric motor"-style examples), and the Av help cites ANSI/AGMA 2015-1-A01 per AGMA cl. 8.3 instead of suggesting values by manufacturing process.
 - **D-015 Playwright version.** 1.57.0 with its matching Chromium; CI installs the browser with `playwright install --with-deps chromium`.
 - **D-016 Recompute independence.** `scripts/recompute.mjs` never imports engine code for the "independent" side: G1 and B1 use the textbook's published answers (Shigley Ex. 14-4, Ex. 11-4); G2, G3, B2, B3 and D1–D3 are re-derived in the script from the cited equations (AGMA in US units). Tolerance 1 % for published answers (rounded in the book), 0.1 % or tighter otherwise.
+- **D-017 CI runner pinned to ubuntu-24.04.** `ubuntu-latest` moved to 26.04, which Playwright 1.57 cannot install browser dependencies for. Pinned until Playwright is upgraded.
 
 ## Engineering decisions
 
