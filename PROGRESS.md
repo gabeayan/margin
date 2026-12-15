@@ -111,3 +111,13 @@ Acceptance checklist from SPEC.md §7. Check an item only when it passes lint, t
 - [x] 83. References not in repo or history; no standards text public. — `git log --all --name-only` has no PDFs, references or validation files.
 - [x] 84. Independent recompute script agrees with engine (3 gear, 3 bearing, 3 drivetrain cases). — `pnpm recompute`: 44 values agree.
 - [x] 85. Repo and live site free of TODO/FIXME/lorem/placeholder/fake claims (or listed in OPEN_ITEMS). — `pnpm scan` clean.
+
+## v1.1 (user requests, 2026-12-15)
+
+- [x] 86. Gearbox ratio entry by ratio or tooth counts; doubled final drive warning — D-018, e2e.
+- [x] 87. Imported and duplicated designs are never examples; Open works on every row; label removable — D-022, unit + e2e.
+- [x] 88. Feedback form on the site and in the tool, sends directly, optional reply email — D-019, e2e (endpoint mocked).
+- [x] 89. Anonymous usage counts and `stats/` dashboard — D-020, unit + e2e (API mocked).
+- [x] 90. First-run tour with Skip, replayable — D-021, e2e.
+- [x] 91. Shorter home page; v1 tagged `v1.0-before-redesign` — D-023.
+

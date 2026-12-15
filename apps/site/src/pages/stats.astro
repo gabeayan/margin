@@ -1,0 +1,206 @@
+---
+import Base from '../layouts/Base.astro';
+import { EVENTS } from '../../../../shared/analytics';
+---
+
+<Base title="Usage" path="stats/" noindex count={false} description="Anonymous usage counts for Margin.">
+  <article class="wrap stats">
+    <h1>Usage</h1>
+    <p class="lede">Anonymous counts from the site and the tool. No cookies, no personal data.</p>
+    <p class="hint" data-testid="stats-optout">
+      <span id="optout-text">Loading…</span>
+      <button type="button" class="linkish" id="optout-toggle" hidden></button>
+    </p>
+
+    <div class="tiles" aria-live="polite">
+      <div class="tile"><span class="tile-label">People (unique browsers)</span><span class="tile-value" data-key="visitors">…</span></div>
+      <div class="tile"><span class="tile-label">Page views</span><span class="tile-value" data-key="visits">…</span></div>
+      <div class="tile"><span class="tile-label">Used the tool (unique)</span><span class="tile-value" data-key="tool-users">…</span></div>
+      <div class="tile"><span class="tile-label">Tool sessions</span><span class="tile-value" data-key="tool-sessions">…</span></div>
+    </div>
+
+    <section class="chart-block" aria-labelledby="c1-h">
+      <h2 id="c1-h">People per day</h2>
+      <p class="hint">Unique browsers each day, last 14 days (UTC).</p>
+      <div class="chart" data-series="visitors"></div>
+    </section>
+    <section class="chart-block" aria-labelledby="c2-h">
+      <h2 id="c2-h">Tool users per day</h2>
+      <p class="hint">Unique browsers that opened the tool each day, last 14 days (UTC).</p>
+      <div class="chart" data-series="tool-users"></div>
+    </section>
+
+    <section class="chart-block" aria-labelledby="ev-h">
+      <h2 id="ev-h">What people did</h2>
+      <table class="ev-table">
+        <thead><tr><th scope="col">Action</th><th scope="col" class="num">Count</th></tr></thead>
+        <tbody>
+          {Object.entries(EVENTS).map(([k, label]) => (
+            <tr><th scope="row">{label}</th><td class="num" data-key={k}>…</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <details class="about">
+      <summary>How these are counted</summary>
+      <p>
+        Each count is a number on the free Abacus counter service. “People” counts each browser once, using a flag in that
+        browser’s storage, so the same person on two devices counts twice. Visits from automated browsers (tests,
+        Lighthouse), browsers with Do Not Track or Global Privacy Control, and ad blockers that block the counter are not
+        counted, so real use is a little higher than shown. Counters that go six months without a visit expire.
+      </p>
+    </details>
+    <div class="tip" role="tooltip" hidden></div>
+  </article>
+</Base>
+
+<script>
+  import { ABACUS, EVENTS, NAMESPACE, isOptedOut, setOptOut, utcDay } from '../../../../shared/analytics';
+
+  // ---- opt-out: the owner's own visits should not count -------------------------------------------
+  const optText = document.getElementById('optout-text')!;
+  const optBtn = document.getElementById('optout-toggle') as HTMLButtonElement;
+  if (!localStorage.getItem('margin.statsSeen')) {
+    setOptOut(true); // first visit to the dashboard: stop counting this browser
+    localStorage.setItem('margin.statsSeen', '1');
+  }
+  function renderOpt() {
+    const off = isOptedOut();
+    optText.textContent = off
+      ? 'Visits from this browser are not counted.'
+      : 'Visits from this browser are counted.';
+    optBtn.textContent = off ? 'Count them' : 'Stop counting them';
+    optBtn.hidden = false;
+  }
+  optBtn.addEventListener('click', () => {
+    setOptOut(!isOptedOut());
+    renderOpt();
+  });
+  renderOpt();
+
+  // ---- paced fetching: the API allows 30 requests per 10 s per IP --------------------------------
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  let last = 0;
+  async function get(key: string, tries = 3): Promise<number | null> {
+    const wait = Math.max(0, last + 360 - Date.now());
+    if (wait) await sleep(wait);
+    last = Date.now();
+    try {
+      const r = await fetch(`${ABACUS}/get/${NAMESPACE}/${key}`);
+      if (r.status === 404) return 0;
+      if (r.status === 429 && tries > 0) {
+        await sleep(Number(r.headers.get('Retry-After')) || 2000);
+        return get(key, tries - 1);
+      }
+      if (!r.ok) return null;
+      const j = (await r.json()) as { value?: number };
+      return typeof j.value === 'number' ? j.value : null;
+    } catch {
+      return null;
+    }
+  }
+  const fmt = (v: number | null) => (v === null ? 'unavailable' : v.toLocaleString());
+
+  // ---- column chart: one series, hover tooltip, value on the latest and the peak, table view -----
+  const tip = document.querySelector<HTMLElement>('.tip')!;
+  interface Pt {
+    day: string;
+    value: number | null;
+  }
+  function niceMax(v: number): number {
+    if (v <= 4) return 4;
+    const p = 10 ** Math.floor(Math.log10(v));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
+    return 10 * p;
+  }
+  function drawChart(el: HTMLElement, pts: Pt[], name: string) {
+    const W = Math.max(300, el.clientWidth);
+    const H = 200;
+    const L = 36;
+    const R = 8;
+    const T = 22;
+    const B = 26;
+    const vals = pts.map((p) => p.value ?? 0);
+    const max = niceMax(Math.max(...vals, 1));
+    const slot = (W - L - R) / pts.length;
+    const bw = Math.min(24, slot - 6);
+    const y = (v: number) => T + (H - T - B) * (1 - v / max);
+    const peak = vals.indexOf(Math.max(...vals));
+    const ticks = [0, max / 2, max];
+    let svg = `<svg width="${W}" height="${H}" role="img" aria-label="${name} per day, last ${pts.length} days. Latest ${vals.at(-1)}, peak ${vals[peak]}.">`;
+    for (const t of ticks)
+      svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${t.toLocaleString()}</text>`;
+    pts.forEach((p, i) => {
+      const cx = L + slot * (i + 0.5);
+      const v = p.value ?? 0;
+      const top = y(v);
+      const h = y(0) - top;
+      if (h > 0) {
+        const r = Math.min(4, h, bw / 2);
+        const x0 = cx - bw / 2;
+        const x1 = cx + bw / 2;
+        const b = y(0);
+        svg += `<path class="bar" d="M${x0},${b} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x1 - r} Q${x1},${top} ${x1},${top + r} V${b} Z"/>`;
+      }
+      if ((i === pts.length - 1 || i === peak) && v > 0)
+        svg += `<text class="val" x="${cx}" y="${top - 6}" text-anchor="middle">${v.toLocaleString()}</text>`;
+      if (i % 2 === (pts.length - 1) % 2)
+        svg += `<text class="axis" x="${cx}" y="${H - 8}" text-anchor="middle">${p.day.slice(5)}</text>`;
+      svg += `<rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}" data-i="${i}"/>`;
+    });
+    svg += `<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/></svg>`;
+    const rows = pts
+      .map((p) => `<tr><th scope="row">${p.day}</th><td class="num">${fmt(p.value)}</td></tr>`)
+      .join('');
+    el.innerHTML = `${svg}<details class="as-table"><summary>Show as table</summary><table><thead><tr><th scope="col">Day (UTC)</th><th scope="col" class="num">${name}</th></tr></thead><tbody>${rows}</tbody></table></details>`;
+    el.querySelectorAll<SVGRectElement>('.hit').forEach((r) => {
+      r.addEventListener('pointermove', (ev) => {
+        const p = pts[Number(r.dataset.i)]!;
+        tip.textContent = `${p.day}: ${fmt(p.value)} ${name.toLowerCase()}`;
+        tip.hidden = false;
+        tip.style.left = `${ev.pageX + 12}px`;
+        tip.style.top = `${ev.pageY - 32}px`;
+        r.classList.add('on');
+      });
+      r.addEventListener('pointerleave', () => {
+        tip.hidden = true;
+        r.classList.remove('on');
+      });
+    });
+  }
+
+  // ---- load: tiles first, then actions, then the daily series ------------------------------------
+  const days: string[] = [];
+  for (let i = 13; i >= 0; i--) days.push(utcDay(new Date(Date.now() - i * 86400000)));
+  const series: Record<string, Pt[]> = {};
+
+  (async () => {
+    for (const el of document.querySelectorAll<HTMLElement>('.tile-value[data-key]'))
+      el.textContent = fmt(await get(el.dataset.key!));
+    for (const k of Object.keys(EVENTS)) {
+      const el = document.querySelector<HTMLElement>(`.ev-table [data-key="${k}"]`);
+      if (el) el.textContent = fmt(await get(k));
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('.chart[data-series]')) {
+      const key = el.dataset.series!;
+      const name = key === 'visitors' ? 'People' : 'Tool users';
+      el.innerHTML = '<p class="hint">Loading…</p>';
+      const pts: Pt[] = [];
+      for (const d of days) pts.push({ day: d, value: await get(`d-${d}-${key}`) });
+      series[key] = pts;
+      drawChart(el, pts, name);
+    }
+  })();
+
+  let raf = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      for (const el of document.querySelectorAll<HTMLElement>('.chart[data-series]')) {
+        const pts = series[el.dataset.series!];
+        if (pts) drawChart(el, pts, el.dataset.series === 'visitors' ? 'People' : 'Tool users');
+      }
+    });
+  });
+</script>

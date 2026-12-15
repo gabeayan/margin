@@ -1,5 +1,6 @@
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useState, type ReactNode } from 'react';
 import config from '../../../margin.config.json';
+import { countEvent } from '../../../shared/analytics';
 import { DrivetrainPage } from './pages/DrivetrainPage';
 import { GearsPage } from './pages/GearsPage';
 import { ComparePage, DesignsPage, ReportPage, ReviewPage, Summary } from './pages/OtherPages';
@@ -7,6 +8,8 @@ import { ShaftsPage } from './pages/ShaftsPage';
 import { loadSettings, saveSettings } from './state/storage';
 import { StoreProvider, useStore } from './state/store';
 import { StatusIcon } from './components/CheckCard';
+import { FeedbackDialog } from './components/FeedbackDialog';
+import { Tour, shouldAutoStartTour } from './components/Tour';
 import { worst } from './components/Schematic';
 
 type Route =
@@ -30,7 +33,10 @@ function useRoute(): [Route, (r: string) => void] {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  return [r, (next: string) => (window.location.hash = `#/${next}`)];
+  const go = useCallback((next: string) => {
+    window.location.hash = `#/${next}`;
+  }, []);
+  return [r, go];
 }
 
 const STEPS: { id: Route; label: string; module?: 'gear' | 'bearing' }[] = [
@@ -61,7 +67,17 @@ function ThemeToggle() {
   );
 }
 
-function Header({ route, go }: { route: Route; go: (r: string) => void }) {
+function Header({
+  route,
+  go,
+  onTour,
+  onFeedback,
+}: {
+  route: Route;
+  go: (r: string) => void;
+  onTour: () => void;
+  onFeedback: () => void;
+}) {
   const { design, state, dispatch, saved, evaluation } = useStore();
   const canUndo = state.history.past.length > 0;
   const canRedo = state.history.future.length > 0;
@@ -133,10 +149,22 @@ function Header({ route, go }: { route: Route; go: (r: string) => void }) {
             ))}
           </div>
           <ThemeToggle />
+          <button type="button" className="btn ghost" onClick={onTour} data-testid="tour-start">
+            Tour
+          </button>
+          <button
+            type="button"
+            className="btn feedback-btn"
+            onClick={onFeedback}
+            data-testid="feedback-open"
+          >
+            Feedback
+          </button>
           <button
             type="button"
             className="btn"
             onClick={() => {
+              countEvent('ev-example');
               dispatch({ type: 'new', kind: 'example' });
               go('review');
             }}
@@ -204,6 +232,9 @@ function Issues() {
 function Shell() {
   const [route, go] = useRoute();
   const { dispatch } = useStore();
+  const [touring, setTouring] = useState(shouldAutoStartTour);
+  const [feedback, setFeedback] = useState(false);
+  const endTour = useCallback(() => setTouring(false), []);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -238,7 +269,12 @@ function Shell() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <Header route={route} go={go} />
+      <Header
+        route={route}
+        go={go}
+        onTour={() => setTouring(true)}
+        onFeedback={() => setFeedback(true)}
+      />
       <main id="main" tabIndex={-1}>
         <Issues />
         {route !== 'review' &&
@@ -257,9 +293,13 @@ function Shell() {
           {config.productName} is free, with no account and no paywall. Results are screening-level
           and do not replace FEA, testing or engineering review.{' '}
           <a href={`${import.meta.env.BASE_URL}../methods/`}>Methods and sources</a> ·{' '}
-          <a href={`${import.meta.env.BASE_URL}../feedback/`}>Feedback</a>
+          <button type="button" className="link" onClick={() => setFeedback(true)}>
+            Send feedback
+          </button>
         </p>
       </footer>
+      {touring ? <Tour go={go} onEnd={endTour} /> : null}
+      <FeedbackDialog open={feedback} onClose={() => setFeedback(false)} />
     </>
   );
 }

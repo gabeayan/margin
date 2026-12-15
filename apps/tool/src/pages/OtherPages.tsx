@@ -5,7 +5,8 @@ import {
   evaluate,
   type ModuleId,
 } from '@margin/engine';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { countEvent } from '../../../../shared/analytics';
 import { CheckCard, StatusBadge } from '../components/CheckCard';
 import { useStore } from '../state/store';
 import { show } from '../units';
@@ -132,7 +133,10 @@ export function DesignsPage({ go }: { go: (route: string) => void }) {
         <button
           type="button"
           className="btn"
-          onClick={() => dispatch({ type: 'new', kind: 'example' })}
+          onClick={() => {
+            countEvent('ev-example');
+            dispatch({ type: 'new', kind: 'example' });
+          }}
         >
           New copy of the example
         </button>
@@ -153,7 +157,7 @@ export function DesignsPage({ go }: { go: (route: string) => void }) {
             const r = importDesign(await f.text());
             if (r.ok) {
               dispatch({ type: 'import', design: r.design });
-              setMsg(`Imported “${r.design.name}”.`);
+              setMsg(`Imported “${r.design.name}” and opened it.`);
             } else setMsg(`Could not import: ${r.error}`);
           }}
         />
@@ -232,14 +236,15 @@ export function DesignsPage({ go }: { go: (route: string) => void }) {
                   <td className="row-actions">
                     <button
                       type="button"
-                      className="btn small"
-                      disabled={active}
+                      className={`btn small${active ? '' : ' primary'}`}
                       onClick={() => {
-                        dispatch({ type: 'select', id: d.id });
+                        if (!active) dispatch({ type: 'select', id: d.id });
                         go('drivetrain');
                       }}
+                      aria-label={active ? `${d.name} is open. Go to its inputs` : `Open ${d.name}`}
+                      data-testid="open-design"
                     >
-                      Open
+                      {active ? 'Continue' : 'Open'}
                     </button>
                     <button
                       type="button"
@@ -258,12 +263,23 @@ export function DesignsPage({ go }: { go: (route: string) => void }) {
                     >
                       Duplicate
                     </button>
+                    {d.isExample ? (
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() => dispatch({ type: 'unmark-example', id: d.id })}
+                        data-testid="unmark-example"
+                      >
+                        Remove example label
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       className="btn small"
-                      onClick={() =>
-                        download(`${slug(d.name)}.margin.json`, JSON.stringify(d, null, 2))
-                      }
+                      onClick={() => {
+                        countEvent('ev-export');
+                        download(`${slug(d.name)}.margin.json`, JSON.stringify(d, null, 2));
+                      }}
                     >
                       Export
                     </button>
@@ -395,6 +411,7 @@ export function ComparePage({ a, b, go }: { a: string; b: string; go: (r: string
 
 export function ReportPage() {
   const { design, evaluation } = useStore();
+  useEffect(() => countEvent('ev-report', true), []);
   const dt = evaluation.drivetrain;
   const u = design.units;
   return (

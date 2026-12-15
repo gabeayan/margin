@@ -7,116 +7,61 @@ import Base from '../layouts/Base.astro';
 const base = import.meta.env.BASE_URL;
 const tool = `${base}${config.toolPath}`;
 
-// Walkthrough numbers are computed from the bundled example at build time, so they always match the tool.
+// Walkthrough numbers come from the bundled example at build time, so they always match the tool.
 const ex = exampleDesign();
 const e = evaluate(ex);
-const failingBearing = e.checks.find((c) => c.module === 'bearing' && c.status === 'fail');
-const bearingFix = failingBearing?.fixes[0];
-const failingGear = e.checks.find((c) => c.module === 'gear' && c.status === 'fail');
-const gearFix = failingGear?.fixes.find((f) => f.id === 'face-width') ?? failingGear?.fixes[0];
-const after = bearingFix && gearFix ? evaluate(applyPatch(applyPatch(ex, bearingFix.patch), gearFix.patch)) : null;
-const h = (s: number) => `${Math.round(s / 3600)} h`;
-const n = (x: number) => x.toFixed(2);
-const counts = e.summary;
+const bearing = e.checks.find((c) => c.module === 'bearing' && c.status === 'fail');
+const bearingFix = bearing?.fixes[0];
+const gear = e.checks.find((c) => c.module === 'gear' && c.status === 'fail');
+const gearFix = gear?.fixes.find((f) => f.id === 'face-width') ?? gear?.fixes[0];
+const after =
+  bearingFix && gearFix ? evaluate(applyPatch(applyPatch(ex, bearingFix.patch), gearFix.patch)) : null;
+const hours = (s: number) => `${Math.round(s / 3600)} h`;
 ---
 
 <Base
   title="Gearbox design checks that show their work"
-  description="Margin is a free, browser-based tool that guides engineering students through drivetrain, AGMA spur gear and bearing life checks, shows the math and sources, and suggests fixes when a check fails."
+  description="Free gearbox checks for engineering students: drivetrain loads, AGMA spur gear stress and bearing life, with the math and sources shown and fixes when a check fails."
 >
   <section class="hero">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="kicker">Free · No account · No paywall · Runs in your browser</p>
-        <h1>Know your gearbox will survive before you cut metal.</h1>
-        <p class="lede">
-          Margin walks you through the checks a spur-gear reduction needs, from engine torque to gear stress to bearing life. It
-          shows every equation with its source, and when a check fails it tells you by how much and what to change.
-        </p>
-        <div class="cta-row">
-          <a class="btn primary big" href={tool} data-testid="hero-open-tool">Open the tool</a>
-          <a class="btn big" href="#how">See how it works</a>
-        </div>
-        <p class="fine">Built for students designing a CVT-fed reduction gearbox, like a Baja SAE drivetrain.</p>
+    <div class="wrap narrow center">
+      <h1>Check your gearbox before you cut metal.</h1>
+      <p class="lede">Gear stress, bearing life and shaft loads for CVT-driven spur gearboxes. Every number shows its math.</p>
+      <div class="cta-row">
+        <a class="btn primary big" href={tool} data-testid="hero-open-tool">Open the tool</a>
+        <a class="btn big" href="#how">How it works</a>
       </div>
-      <Shot name="review" alt="Margin's review page for the example gearbox, listing each gear and bearing check with a pass, marginal or fail badge and its safety factor." eager />
+      <p class="fine">Free. No account, no paywall. Runs in your browser.</p>
     </div>
-  </section>
-
-  <section class="band" aria-labelledby="problem-h">
-    <div class="wrap">
-      <h2 id="problem-h">Sound familiar?</h2>
-      <p class="section-lede">Most student teams meet these problems the first time they design a gearbox.</p>
-      <div class="cards four">
-        <article class="card">
-          <h3>You picked bearings that fit, not bearings that last</h3>
-          <p>
-            The bore matched the shaft and the catalog photo looked right. Nobody worked out the load on each bearing, so nobody knows
-            whether it lasts 20 hours or 2,000. Fits and tolerances are a guess.
-          </p>
-        </article>
-        <article class="card">
-          <h3>The math lives in five places</h3>
-          <p>
-            One spreadsheet for ratios, another for gear stress, a forum post for the dynamic factor, a bookmark you can't find. Each
-            assumes something different and no one has checked them against each other.
-          </p>
-        </article>
-        <article class="card">
-          <h3>It broke in testing, after the money was spent</h3>
-          <p>
-            The gears are cut, heat treated and installed. Then a tooth chips or a bearing gets loud on the second test day, and the
-            budget for replacements is gone.
-          </p>
-        </article>
-        <article class="card">
-          <h3>Nothing tells you what to check or what to change</h3>
-          <p>
-            Calculators give you a number. They don't say which checks a gearbox needs, whether 1.3 is good enough, or whether a wider
-            face, a harder steel or a bigger bearing is the cheapest fix.
-          </p>
-        </article>
-      </div>
+    <div class="wrap hero-shot">
+      <Shot name="review" alt="Margin's review page for the example gearbox, listing each gear and bearing check with a pass, marginal or fail badge and its safety factor." eager />
     </div>
   </section>
 
   <section aria-labelledby="modules-h">
     <div class="wrap">
-      <h2 id="modules-h">Three checks, done properly</h2>
-      <p class="section-lede">Margin does one kind of gearbox and three checks, and shows you how each one works.</p>
+      <h2 id="modules-h" class="center">Three checks. One gearbox.</h2>
       <div class="module">
         <div>
-          <p class="step-label">Module 1</p>
-          <h3>Drivetrain torque and speed</h3>
-          <p>
-            Enter engine torque and speed (or a torque curve), CVT low and high ratios, tooth counts, final drive and tire radius. Belt
-            and mesh efficiencies are visible and editable. Margin gives torque and speed on every shaft at CVT low and CVT high,
-            wheel torque, top speed and tractive force, and picks the worst-case load the other checks use.
-          </p>
+          <p class="step-label">Drivetrain</p>
+          <h3>Torque and speed on every shaft</h3>
+          <p>From the engine through the CVT and each mesh, at low and high ratio, out to wheel torque and top speed.</p>
         </div>
-        <Shot name="drivetrain" alt="Drivetrain step: engine and CVT inputs on the left, a table of torque, speed and power on each shaft at CVT low and high on the right." />
+        <Shot name="drivetrain" alt="Drivetrain step: engine and CVT inputs, the gearbox stages, and a table of torque, speed and power on each shaft at CVT low and high." />
       </div>
       <div class="module">
         <div>
-          <p class="step-label">Module 2</p>
+          <p class="step-label">Gears</p>
           <h3>Spur gear stress to AGMA 2001-D04</h3>
-          <p>
-            Bending and pitting for pinion and gear, with every AGMA factor shown: overload, dynamic, size, load distribution, rim
-            thickness, geometry J and I, life, temperature, reliability, elastic coefficient, surface condition and hardness ratio.
-            Pick a common gear steel and heat treatment, set your targets, and get four safety factors per mesh.
-          </p>
+          <p>Bending and pitting safety factors for each pinion and gear, with every factor written out.</p>
         </div>
-        <Shot name="gears" alt="Gears step: tooth counts, module and face width inputs above four check cards showing bending and contact safety factors with margin bars." />
+        <Shot name="gears" alt="Gears step: tooth counts, module and face width inputs above check cards showing bending and contact safety factors with margin bars." />
       </div>
       <div class="module">
         <div>
-          <p class="step-label">Module 3</p>
-          <h3>Bearing loads and life</h3>
-          <p>
-            Margin resolves gear tooth forces and your belt or sprocket load into reactions at each bearing, then computes equivalent
-            load, L10 life in hours and static safety. A schematic shows every shaft, gear, bearing and load. Click a bearing to swap it
-            for any of {BEARINGS.length} SKF deep-groove bearings and watch the result update.
-          </p>
+          <p class="step-label">Bearings</p>
+          <h3>Bearing life in hours</h3>
+          <p>Reactions, L10 life and static safety. Click a bearing to swap it for one of {BEARINGS.length} SKF sizes.</p>
         </div>
         <Shot name="shafts" alt="Shafts and bearings step: a side-view schematic with three shafts, gears and bearings coloured by status, and a bearing swap panel." />
       </div>
@@ -125,61 +70,30 @@ const counts = e.summary;
 
   <section class="band" id="how" aria-labelledby="how-h">
     <div class="wrap">
-      <h2 id="how-h">How it works: fail, fix, re-check</h2>
-      <p class="section-lede">
-        Here is the loop on the example gearbox that ships with Margin. Its engine, CVT and tire numbers are illustration values, not
-        data for a real vehicle.
-      </p>
+      <h2 id="how-h" class="center">Fail, fix, re-check.</h2>
+      <p class="section-lede center">On the example gearbox that ships with Margin (illustration values).</p>
       <ol class="walk">
         <li>
-          <h3>Load the example</h3>
-          <p>
-            One click loads a two-stage reduction. Margin runs {e.checks.length} checks: {counts.pass} pass, {counts.marginal} are
-            marginal and {counts.fail} fail.
-          </p>
+          <h3>Run the checks</h3>
+          <p>{e.checks.length} checks: {e.summary.pass} pass, {e.summary.marginal} marginal, {e.summary.fail} fail.</p>
         </li>
         {
-          failingBearing && bearingFix ? (
+          bearing && bearingFix ? (
             <li>
-              <h3>See what failed, and by how much</h3>
+              <h3>See the gap</h3>
               <p>
-                {failingBearing.subject}: L10 life is {h(failingBearing.headline.value)} against a target of{' '}
-                {h(failingBearing.headline.target)}, a margin of {Math.round(failingBearing.margin * 100)} %. Show the math lists the
-                bearing reaction, equivalent load and life equation with sources.
+                {bearing.subject}: {hours(bearing.headline.value)} of life against {hours(bearing.headline.target)}.
               </p>
             </li>
           ) : null
         }
         {
-          bearingFix ? (
+          bearingFix && after ? (
             <li>
-              <h3>Pick a fix</h3>
+              <h3>Apply a fix</h3>
               <p>
-                Margin lists the smallest library bearings that meet the target and fit the shaft. {bearingFix.title} is predicted at{' '}
-                {h(bearingFix.predicted.value)}. One click applies it; Undo puts it back.
-              </p>
-            </li>
-          ) : null
-        }
-        {
-          failingGear && gearFix ? (
-            <li>
-              <h3>Do the same for the gears</h3>
-              <p>
-                {failingGear.subject} {failingGear.title.toLowerCase()} has S<sub>F</sub> = {n(failingGear.headline.value)} against a
-                target of {n(failingGear.headline.target)}. Fixes include “{gearFix.title}”, predicted at {n(gearFix.predicted.value)},
-                a harder material where one exists, and a coarser tooth size.
-              </p>
-            </li>
-          ) : null
-        }
-        {
-          after ? (
-            <li>
-              <h3>Re-check everything</h3>
-              <p>
-                After both fixes: {after.summary.pass} pass, {after.summary.marginal} marginal, {after.summary.fail} fail. Print the
-                calculation report for your design review.
+                {bearingFix.title}: {hours(bearingFix.predicted.value)}. Fix the gears the same way and you’re at{' '}
+                {after.summary.fail} fail.
               </p>
             </li>
           ) : null
@@ -191,23 +105,15 @@ const counts = e.summary;
   </section>
 
   <section aria-labelledby="trust-h">
-    <div class="wrap two">
-      <div>
-        <h2 id="trust-h">Why you can check it yourself</h2>
-        <ul class="ticks">
-          <li><strong>Every result shows its math.</strong> Each check lists the equation, the numbers substituted into it, the result and the source, down to the clause or table.</li>
-          <li><strong>Assumptions are written down.</strong> Load case, reliability, mounting and life are listed next to every result, so you can see what Margin assumed.</li>
-          <li><strong>Data that needs checking is flagged.</strong> Bearing ratings and chart readings carry a visible “needs verification” flag wherever they affect a result.</li>
-          <li><strong>Standard references.</strong> Gear ratings follow ANSI/AGMA 2001-D04. Bearing life and supporting data follow Shigley's Mechanical Engineering Design, 10th edition. See <a href={`${base}methods/`}>Methods</a> for every equation.</li>
-        </ul>
-      </div>
-      <div class="callout">
-        <h3>What Margin is not</h3>
-        <p>
-          Margin is a screening tool for learning and early design. It does not replace finite element analysis, physical testing or
-          review by a qualified engineer. It does not check shafts, keys, splines or housings yet.
-        </p>
-      </div>
+    <div class="wrap narrow">
+      <h2 id="trust-h" class="center">Nothing hidden.</h2>
+      <dl class="facts">
+        <div><dt>The math</dt><dd>Equation, numbers, result and source on every check.</dd></div>
+        <div><dt>The sources</dt><dd>ANSI/AGMA 2001-D04 and Shigley’s 10th edition. <a href={`${base}methods/`}>See the methods</a>.</dd></div>
+        <div><dt>The data</dt><dd>Anything that needs checking is flagged where it’s used.</dd></div>
+        <div><dt>Your designs</dt><dd>Saved in your browser, never uploaded.</dd></div>
+        <div><dt>The limits</dt><dd>Screening-level. Not a substitute for FEA, testing or an engineer’s review.</dd></div>
+      </dl>
     </div>
   </section>
 
@@ -215,36 +121,31 @@ const counts = e.summary;
     <div class="wrap narrow">
       <h2 id="faq-h">Questions</h2>
       <details>
-        <summary>Is Margin really free?</summary>
-        <p>Yes. There is no account, no paywall and no pricing. The goal is to help engineering students learn and apply these checks.</p>
+        <summary>Is it really free?</summary>
+        <p>Yes. No account, no paywall, no pricing.</p>
       </details>
       <details>
-        <summary>Where is my design stored?</summary>
-        <p>In your browser's local storage, on your own computer. Nothing is uploaded. Export a design as a JSON file to back it up or share it with your team.</p>
+        <summary>Do I need to have taken machine design?</summary>
+        <p>No. Each check explains why it matters, and the math cites where every step comes from.</p>
       </details>
       <details>
-        <summary>I haven't taken a machine design course yet. Can I still use it?</summary>
-        <p>That is who it is for. Each check has a short “Why this matters” note, and Show the math explains every step with the source you can look up.</p>
+        <summary>What does it cover?</summary>
+        <p>External spur gears with 20° teeth, and metric deep-groove ball bearings in the 60, 62 and 63 series. Inches and pounds work too.</p>
       </details>
       <details>
-        <summary>Which gears and bearings does it cover?</summary>
-        <p>External spur gears with 20° full-depth teeth (other pressure angles need J entered by hand), and metric deep-groove ball bearings in the 60, 62 and 63 series.</p>
+        <summary>How accurate is it?</summary>
+        <p>It reproduces the textbook worked examples (Shigley 14-4, 11-3 and 11-4). Real gearboxes see shock and duty cycles one load case can’t capture.</p>
       </details>
       <details>
-        <summary>Can I use inches and pounds?</summary>
-        <p>Yes. Switch the whole design between metric and imperial, or change the unit on any single field. Mixed units work.</p>
-      </details>
-      <details>
-        <summary>How accurate are the results?</summary>
-        <p>The gear module reproduces the textbook worked example (Shigley 10e Example 14-4) and the bearing module reproduces Examples 11-3 and 11-4. Results are still screening-level: real gearboxes see shock, misalignment and duty cycles that a single load case does not capture.</p>
+        <summary>Do you track me?</summary>
+        <p>We count visits and a few actions, like loading the example, anonymously. No cookies, no personal data, and your designs stay on your computer.</p>
       </details>
     </div>
   </section>
 
   <section class="closing" aria-labelledby="close-h">
     <div class="wrap center">
-      <h2 id="close-h">Check your gearbox tonight.</h2>
-      <p>No sign-up. Your design stays in your browser.</p>
+      <h2 id="close-h">Find the weak part first.</h2>
       <a class="btn primary big" href={tool}>Open the tool</a>
     </div>
   </section>

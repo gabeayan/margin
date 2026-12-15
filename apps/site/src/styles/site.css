@@ -477,3 +477,268 @@ table.eqs code {
     gap: 4px 12px;
   }
 }
+
+/* ---- v2 home: centred hero, fewer words ---- */
+.hero .wrap.narrow h1 {
+  font-size: clamp(2.2rem, 5.4vw, 3.8rem);
+  margin-bottom: 0.4em;
+}
+.hero .lede {
+  max-width: 620px;
+  margin: 0 auto;
+}
+.hero .cta-row {
+  justify-content: center;
+}
+.hero-shot {
+  margin-top: 48px;
+  max-width: 1100px;
+}
+h2.center {
+  margin-bottom: 28px;
+}
+.section-lede.center {
+  margin-left: auto;
+  margin-right: auto;
+}
+.module h3 {
+  font-size: 1.45rem;
+}
+.module p {
+  font-size: 1.05rem;
+}
+.facts {
+  margin: 0;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.facts dt {
+  font-weight: 650;
+}
+.facts dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+@media (max-width: 560px) {
+  .facts > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+.site-head nav .btn {
+  padding: 6px 14px;
+  font-size: 0.92rem;
+}
+.site-head nav .btn[aria-current='page'] {
+  border-color: var(--ink);
+}
+
+/* ---- feedback form ---- */
+.fb-form {
+  display: grid;
+  gap: 6px;
+  margin: 28px 0;
+  padding: 24px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.fb-form label {
+  font-weight: 650;
+  margin-top: 10px;
+}
+.fb-form label:first-child {
+  margin-top: 0;
+}
+.fb-form .opt {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.fb-form input,
+.fb-form select,
+.fb-form textarea {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  padding: 9px 11px;
+  width: 100%;
+}
+.fb-form textarea {
+  resize: vertical;
+  min-height: 140px;
+}
+.fb-form button {
+  justify-self: start;
+  margin-top: 16px;
+}
+.fb-form button[disabled] {
+  opacity: 0.6;
+}
+.hint {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  margin: 0;
+}
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.fb-status {
+  margin: 6px 0 0;
+  font-weight: 600;
+  min-height: 1.6em;
+}
+.fb-status.good {
+  color: var(--pass);
+}
+.fb-status.bad {
+  color: var(--fail);
+}
+
+/* ---- stats dashboard ---- */
+.stats {
+  padding-top: 48px;
+  padding-bottom: 72px;
+  --chart: #0a5c8a;
+}
+:root[data-theme='dark'] .stats {
+  --chart: #4aa3e0;
+}
+.linkish {
+  font: inherit;
+  background: none;
+  border: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0 0 0 6px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 28px 0 8px;
+}
+.tile {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 16px 18px;
+  display: grid;
+  gap: 4px;
+}
+.tile-label {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.tile-value {
+  font-family: var(--mono);
+  font-size: 2rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.chart-block {
+  padding: 32px 0 0;
+}
+.chart-block h2 {
+  font-size: 1.25rem;
+  margin-bottom: 4px;
+}
+.chart {
+  margin-top: 12px;
+  min-height: 200px;
+}
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+.chart .bar {
+  fill: var(--chart);
+}
+.chart .grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.chart .base {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+.chart .axis {
+  fill: var(--ink-2);
+  font-size: 11px;
+  font-family: var(--mono);
+}
+.chart .val {
+  fill: var(--ink);
+  font-size: 12px;
+  font-family: var(--mono);
+  font-weight: 650;
+}
+.chart .hit {
+  fill: transparent;
+}
+.chart .hit.on {
+  fill: var(--ink);
+  fill-opacity: 0.05;
+}
+.as-table {
+  border: none;
+  padding: 6px 0 0;
+}
+.as-table summary {
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+.as-table table,
+.ev-table {
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  margin-top: 8px;
+  min-width: 280px;
+}
+.as-table th,
+.as-table td,
+.ev-table th,
+.ev-table td {
+  text-align: left;
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 450;
+}
+.ev-table thead th,
+.as-table thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+}
+.num {
+  text-align: right !important;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.about {
+  margin-top: 32px;
+}
+.tip {
+  position: absolute;
+  z-index: 30;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.85rem;
+  padding: 5px 9px;
+  border-radius: var(--radius);
+  pointer-events: none;
+  white-space: nowrap;
+}

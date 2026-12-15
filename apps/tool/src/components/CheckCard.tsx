@@ -1,4 +1,5 @@
 import type { CheckResult, Status, Working } from '@margin/engine';
+import { countEvent } from '../../../../shared/analytics';
 import { useStore } from '../state/store';
 import { formatNumber, show } from '../units';
 
@@ -249,7 +250,10 @@ export function CheckCard({ check, printMode }: { check: CheckResult; printMode?
                 <button
                   type="button"
                   className="btn primary"
-                  onClick={() => patch(f.patch)}
+                  onClick={() => {
+                    countEvent('ev-fix');
+                    patch(f.patch);
+                  }}
                   data-testid="apply-fix"
                 >
                   Apply

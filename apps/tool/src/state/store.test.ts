@@ -36,4 +36,39 @@ describe('design store reducer', () => {
     expect(s.designs.some((d) => d.id === first)).toBe(false);
     expect(s.history.present.id).not.toBe(first);
   });
+  it('only designs made by Load example carry the example label', () => {
+    let s = state();
+    const ex = s.history.present.id;
+    expect(s.history.present.isExample).toBe(true);
+    s = reducer(s, { type: 'duplicate', id: ex });
+    expect(s.history.present.isExample).toBe(false);
+    const file = { ...exampleDesign(), id: ex }; // same id and isExample: true, as in an export
+    s = reducer(s, { type: 'import', design: file });
+    expect(s.history.present.isExample).toBe(false);
+    expect(s.history.present.id).not.toBe(ex);
+    expect(s.designs.find((d) => d.id === ex)!.isExample).toBe(true);
+  });
+  it('removes the example label from the open design (undoable) and from others', () => {
+    let s = state();
+    const ex = s.history.present.id;
+    s = reducer(s, { type: 'unmark-example', id: ex });
+    expect(s.history.present.isExample).toBe(false);
+    s = reducer(s, { type: 'undo' });
+    expect(s.history.present.isExample).toBe(true);
+    s = reducer(s, { type: 'new', kind: 'blank' });
+    s = reducer(s, { type: 'unmark-example', id: ex });
+    expect(s.designs.find((d) => d.id === ex)!.isExample).toBe(false);
+  });
+  it('Load example reopens an untouched example instead of adding a copy', () => {
+    let s = state();
+    const ex = s.history.present.id;
+    s = reducer(s, { type: 'new', kind: 'blank' });
+    s = reducer(s, { type: 'new', kind: 'example' });
+    expect(s.designs).toHaveLength(2);
+    expect(s.history.present.id).toBe(ex);
+    s = reducer(s, { type: 'patch', ops: [{ path: ['stages', 0, 'faceWidth'], value: 0.03 }] });
+    s = reducer(s, { type: 'new', kind: 'example' });
+    expect(s.designs).toHaveLength(3);
+    expect(s.history.present.id).not.toBe(ex);
+  });
 });

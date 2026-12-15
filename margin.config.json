@@ -1,7 +1,11 @@
 {
   "productName": "Margin",
   "tagline": "Gearbox design checks that show their work.",
-  "FEEDBACK_EMAIL": "",
+  "FEEDBACK_EMAIL": "gabeayan124@gmail.com",
   "repoUrl": "https://github.com/gabeayan/margin",
-  "toolPath": "app/"
+  "toolPath": "app/",
+  "analytics": {
+    "namespace": "margin-gabeayan-github-io",
+    "host": "gabeayan.github.io"
+  }
 }

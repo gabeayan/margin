@@ -46,11 +46,49 @@ test('navigation links work and every internal link resolves', async ({
   await expect(page).toHaveURL(/\/app\/$/);
 });
 
-test('feedback page hides the mailto while FEEDBACK_EMAIL is empty', async ({ page }) => {
-  await page.goto('feedback/');
-  const mail = page.getByTestId('feedback-mailto');
-  const none = page.getByTestId('feedback-no-email');
-  expect((await mail.count()) + (await none.count())).toBe(1);
+test('feedback form sends without opening an email program', async ({ page }) => {
+  const sent: string[] = [];
+  await page.route('https://formsubmit.co/**', async (route) => {
+    sent.push(route.request().postData() ?? '');
+    await route.fulfill({ json: { success: 'true' } });
+  });
+  await page.goto('./');
+  await expect(page.getByTestId('nav-feedback')).toBeVisible();
+  await page.getByTestId('nav-feedback').click();
+  await page.getByTestId('feedback-send').click();
+  await expect(page.getByTestId('feedback-status')).toContainText('Write a short message');
+  expect(sent).toHaveLength(0);
+  await page.getByTestId('feedback-message').fill('The bearing step was confusing.');
+  await page.getByTestId('feedback-email').fill('student@uni.edu');
+  await page.getByTestId('feedback-send').click();
+  await expect(page.getByTestId('feedback-status')).toHaveText('Sent. Thank you.');
+  expect(sent).toHaveLength(1);
+  expect(JSON.parse(sent[0]!)).toMatchObject({
+    Message: 'The bearing step was confusing.',
+    email: 'student@uni.edu',
+  });
+  await expect(page.getByTestId('feedback-message')).toHaveValue('');
+});
+
+test('usage dashboard shows counts and stays out of the sitemap', async ({ page, request }) => {
+  await page.route('https://abacus.jasoncameron.dev/**', async (route) => {
+    const key = route.request().url().split('/').pop()!;
+    if (key === 'visitors') await route.fulfill({ json: { value: 42 } });
+    else if (key.startsWith('d-')) await route.fulfill({ json: { value: 3 } });
+    else await route.fulfill({ status: 404, json: { error: 'Key not found' } });
+  });
+  await page.goto('stats/');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.locator('.tile-value[data-key="visitors"]')).toHaveText('42');
+  await expect(page.locator('.tile-value[data-key="tool-users"]')).toHaveText('0');
+  await expect(page.getByTestId('stats-optout')).toContainText('not counted');
+  await expect(page.locator('.chart[data-series="visitors"] svg')).toBeVisible({
+    timeout: 20_000,
+  });
+  const sm = await (
+    await request.get(new URL('sitemap-0.xml', page.url()).href.replace('stats/', ''))
+  ).text();
+  expect(sm).not.toContain('/stats');
 });
 
 test('SEO basics: title, description, Open Graph image, robots and sitemap', async ({
@@ -73,7 +111,7 @@ test('SEO basics: title, description, Open Graph image, robots and sitemap', asy
 test('no horizontal overflow from 360 to 1920 px', async ({ page }) => {
   for (const width of [360, 390, 768, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['./', 'methods/', 'feedback/']) {
+    for (const path of ['./', 'methods/', 'feedback/', 'stats/']) {
       await page.goto(path);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,

@@ -1,7 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { countVisit } from '../../../shared/analytics';
 import './styles.css';
+
+countVisit('tool');
 
 const root = document.getElementById('root');
 if (root)

@@ -1,37 +1,79 @@
 ---
 import config from '../../../../margin.config.json';
+import { FEEDBACK_TOPICS, MAX_MESSAGE } from '../../../../shared/feedback';
 import Base from '../layouts/Base.astro';
-const email = (config.FEEDBACK_EMAIL ?? '').trim();
-const subject = encodeURIComponent(`${config.productName} feedback`);
 ---
 
-<Base title="Feedback" path="feedback/" description={`How to send feedback on ${config.productName}, and what kind of feedback helps most.`}>
+<Base title="Feedback" path="feedback/" description={`Tell us what ${config.productName} got wrong, what confused you, or what you need next. Sent straight to the maintainer.`}>
   <article class="wrap narrow prose">
     <h1>Feedback</h1>
-    <p class="lede">{config.productName} is built for students, and it gets better when students tell us where it falls short.</p>
-    <h2>What helps most</h2>
-    <ul>
-      <li><strong>A wrong or surprising number.</strong> Tell us the inputs (export the design as JSON and attach it), the check, what you expected and where your number came from.</li>
-      <li><strong>A step you didn't understand.</strong> Which check, which line of Show the math, and what was unclear.</li>
-      <li><strong>Data errors.</strong> A bearing rating or material value that doesn't match the catalog or reference it cites.</li>
-      <li><strong>A check you needed that isn't there.</strong> What you were designing and what you had to work out by hand.</li>
-      <li><strong>Anything that broke.</strong> Your browser, what you clicked, and what happened.</li>
-    </ul>
-    <h2>How to send it</h2>
-    {
-      email ? (
-        <p>
-          <a class="btn primary" href={`mailto:${email}?subject=${subject}`} data-testid="feedback-mailto">
-            Email {email}
-          </a>
-        </p>
-      ) : (
-        <p data-testid="feedback-no-email">
-          A feedback email address has not been set up yet. Until then, open an issue on the{' '}
-          <a href={`${config.repoUrl}/issues`}>project's GitHub page</a>.
-        </p>
-      )
-    }
-    <p>Please don't send anything confidential. Designs live in your own browser, and we never see them unless you send them.</p>
+    <p class="lede">A wrong number, a confusing step, a missing check. It goes straight to the person who builds {config.productName}.</p>
+
+    <form class="fb-form" data-testid="feedback-form" novalidate>
+      <label for="fb-topic">What’s it about?</label>
+      <select id="fb-topic" name="topic">
+        {FEEDBACK_TOPICS.map((t) => <option>{t}</option>)}
+      </select>
+
+      <label for="fb-message">Message</label>
+      <textarea id="fb-message" name="message" rows="7" maxlength={MAX_MESSAGE} required data-testid="feedback-message"
+        placeholder="What happened, and what did you expect?"></textarea>
+
+      <label for="fb-email">Your email <span class="opt">(optional)</span></label>
+      <input id="fb-email" name="email" type="email" autocomplete="email" data-testid="feedback-email" aria-describedby="fb-email-help" />
+      <p class="hint" id="fb-email-help">Only if you’re happy to be asked a follow-up question.</p>
+
+      <div class="hp" aria-hidden="true">
+        <label for="fb-hp">Leave this empty</label>
+        <input id="fb-hp" name="_honey" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <button class="btn primary big" type="submit" data-testid="feedback-send">Send feedback</button>
+      <p class="fb-status" role="status" aria-live="polite" data-testid="feedback-status"></p>
+    </form>
+
+    <p class="hint">For a wrong result, the fastest fix comes from the tool’s own Feedback button: it can attach your design.</p>
   </article>
 </Base>
+
+<script>
+  import { countEvent } from '../../../../shared/analytics';
+  import { feedbackProblems, sendFeedback } from '../../../../shared/feedback';
+
+  const form = document.querySelector<HTMLFormElement>('.fb-form');
+  const status = document.querySelector<HTMLElement>('.fb-status');
+  if (form && status) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const input = {
+        message: String(data.get('message') ?? ''),
+        email: String(data.get('email') ?? ''),
+        topic: String(data.get('topic') ?? ''),
+        honey: String(data.get('_honey') ?? ''),
+        page: 'Site: feedback page',
+      };
+      const problems = feedbackProblems(input);
+      status.className = 'fb-status';
+      if (problems.length) {
+        status.textContent = problems.join(' ');
+        status.classList.add('bad');
+        return;
+      }
+      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (button) button.disabled = true;
+      status.textContent = 'Sending…';
+      const r = await sendFeedback(input);
+      if (button) button.disabled = false;
+      if (r.ok) {
+        form.reset();
+        status.textContent = 'Sent. Thank you.';
+        status.classList.add('good');
+        countEvent('ev-feedback');
+      } else {
+        status.textContent = r.error;
+        status.classList.add('bad');
+      }
+    });
+  }
+</script>

@@ -180,3 +180,72 @@ test('gearbox ratio can be typed, and a doubled final drive is flagged', async (
   await expect(fd).toHaveValue('1');
   await expect(warning).toHaveCount(0);
 });
+
+test('an imported example is your own design and can be opened', async ({ page }) => {
+  await freshTool(page, 'designs');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export' }).first().click();
+  const file = await (await download).path();
+  await page.getByRole('button', { name: 'Duplicate' }).first().click();
+  await expect(page.locator('.tag.example')).toHaveCount(0); // the copy is not an example
+  await page.goto('app/#/designs');
+  await page.getByTestId('import-file').setInputFiles(file!);
+  await expect(page.getByRole('status')).toContainText('opened it');
+  const rows = page.getByTestId('design-row');
+  await expect(rows).toHaveCount(3);
+  await expect(page.locator('tr.active .tag', { hasText: 'Example' })).toHaveCount(0);
+  for (const b of await page.getByTestId('open-design').all()) await expect(b).toBeEnabled();
+  // Open the original example, then remove its label
+  await rows.first().getByTestId('open-design').click();
+  await expect(page).toHaveURL(/#\/drivetrain/);
+  await expect(page.locator('.tag.example')).toBeVisible();
+  await page.goto('app/#/designs');
+  await page.getByTestId('unmark-example').click();
+  await expect(page.getByTestId('unmark-example')).toHaveCount(0);
+});
+
+test('feedback dialog sends from inside the tool, optionally with the design', async ({ page }) => {
+  const sent: string[] = [];
+  await page.route('https://formsubmit.co/**', async (route) => {
+    sent.push(route.request().postData() ?? '');
+    await route.fulfill({ json: { success: 'true' } });
+  });
+  await freshTool(page, 'gears');
+  await page.getByTestId('feedback-open').click();
+  const dialog = page.getByTestId('feedback-dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId('fb-message').fill('Stage 2 pinion bending looks high.');
+  await dialog.getByLabel(/Attach my current design/).check();
+  await dialog.getByTestId('fb-send').click();
+  await expect(dialog.getByTestId('fb-status')).toHaveText('Sent. Thank you.');
+  const body = JSON.parse(sent[0]!) as Record<string, string>;
+  expect(body.Message).toBe('Stage 2 pinion bending looks high.');
+  expect(body['Sent from']).toBe('Tool: #/gears');
+  expect(JSON.parse(body['Design JSON']!).stages).toHaveLength(2);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('the tour walks through every step, and Skip ends it', async ({ page }) => {
+  await freshTool(page, 'drivetrain');
+  await expect(page.getByTestId('tour')).toHaveCount(0); // never auto-starts in automation
+  await page.getByTestId('tour-start').click();
+  const tour = page.getByTestId('tour');
+  await expect(tour.getByRole('dialog')).toBeVisible();
+  const total = Number((await tour.locator('.tour-count').innerText()).split(' of ')[1]);
+  expect(total).toBeGreaterThanOrEqual(8);
+  for (let i = 1; i < total; i++) {
+    await expect(tour.locator('.tour-count')).toHaveText(`${i} of ${total}`);
+    await page.getByTestId('tour-next').click();
+  }
+  await expect(page.getByTestId('tour-next')).toHaveText('Done');
+  await page.getByTestId('tour-next').click();
+  await expect(tour).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('margin.tour'))).toBe('done');
+  await page.getByTestId('tour-start').click();
+  await page.getByTestId('tour-skip').click();
+  await expect(page.getByTestId('tour')).toHaveCount(0);
+  await page.getByTestId('tour-start').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('tour')).toHaveCount(0);
+});

@@ -317,7 +317,7 @@ export function DrivetrainPage() {
           />
         </section>
       </div>
-      <section className="panel" aria-labelledby="gb-h">
+      <section className="panel" aria-labelledby="gb-h" data-tour="gearbox">
         <h2 id="gb-h">Gearbox</h2>
         <p className="help">
           Enter each stage as tooth counts, or type the ratio you want and Margin picks the gear

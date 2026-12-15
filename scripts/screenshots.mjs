@@ -41,6 +41,11 @@ try {
     }, theme);
     const page = await ctx.newPage();
     const shot = async (name) => {
+      // Wait for autosave so the header reads "Saved in this browser", not "Saving…".
+      await page
+        .locator('.save-state', { hasText: 'Saved in this browser' })
+        .waitFor({ timeout: 5000 })
+        .catch(() => undefined);
       await page.waitForTimeout(150);
       await page.screenshot({
         path: resolve(outDir, `${name}-${theme}.jpg`),
@@ -53,8 +58,11 @@ try {
     await shot('review');
     await page.goto(`${app}#/drivetrain`);
     await page.getByRole('heading', { name: 'Drivetrain torque and speed' }).waitFor();
-    await page.locator('.results').scrollIntoViewIfNeeded();
-    await page.evaluate(() => window.scrollTo(0, 260));
+    // Frame the gearbox stages and the results table below them.
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-tour="gearbox"]');
+      if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 120);
+    });
     await shot('drivetrain');
     await page.goto(`${app}#/gears`);
     await page.getByRole('heading', { name: /Spur gear stress/ }).waitFor();

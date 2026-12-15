@@ -6,8 +6,12 @@ interface Props {
   title: string;
   description: string;
   path?: string;
+  /** Keep the page out of search results (the stats dashboard) */
+  noindex?: boolean;
+  /** Count this page view (off for the stats dashboard) */
+  count?: boolean;
 }
-const { title, description, path = '' } = Astro.props;
+const { title, description, path = '', noindex = false, count = true } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const canonical = new URL(`${base}${path}`, Astro.site).href;
 const og = new URL(`${base}og.png`, Astro.site).href;
@@ -23,6 +27,7 @@ const current = path;
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex, nofollow" /> : null}
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -42,7 +47,7 @@ const current = path;
       } catch (e) {}
     </script>
   </head>
-  <body>
+  <body data-count={count ? 'on' : 'off'}>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-head">
       <div class="wrap head-row">
@@ -53,7 +58,7 @@ const current = path;
           <ul>
             <li><a href={`${base}#how`} >How it works</a></li>
             <li><a href={`${base}methods/`} aria-current={current === 'methods/' ? 'page' : undefined}>Methods</a></li>
-            <li><a href={`${base}feedback/`} aria-current={current === 'feedback/' ? 'page' : undefined}>Feedback</a></li>
+            <li><a class="btn" href={`${base}feedback/`} aria-current={current === 'feedback/' ? 'page' : undefined} data-testid="nav-feedback">Feedback</a></li>
             <li><a class="btn primary" href={`${base}${config.toolPath}`} data-testid="nav-open-tool">Open the tool</a></li>
           </ul>
         </nav>
@@ -66,12 +71,10 @@ const current = path;
       <div class="wrap foot-grid">
         <div>
           <p class="brand small"><span class="brand-mark" aria-hidden="true">M</span>{config.productName}</p>
-          <p>Free design checks for student gearboxes. No account, no paywall. Everything runs in your browser.</p>
+          <p>Free gearbox checks for students. No account, no paywall.</p>
         </div>
         <div>
-          <p>
-            Results are screening-level. They do not replace FEA, physical testing or review by a qualified engineer.
-          </p>
+          <p>Screening-level results. Not a substitute for FEA, testing or an engineer’s review.</p>
           <ul class="foot-links">
             <li><a href={`${base}${config.toolPath}`}>Tool</a></li>
             <li><a href={`${base}methods/`}>Methods and sources</a></li>
@@ -81,5 +84,9 @@ const current = path;
         </div>
       </div>
     </footer>
+    <script>
+      import { countVisit } from '../../../../shared/analytics';
+      if (document.body.dataset.count !== 'off') countVisit('site');
+    </script>
   </body>
 </html>

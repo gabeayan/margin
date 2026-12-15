@@ -10,7 +10,7 @@ export default defineConfig({
   base,
   trailingSlash: 'always',
   outDir: 'dist',
-  integrations: [sitemap({ filter: (page) => !page.includes('/404') })],
+  integrations: [sitemap({ filter: (page) => !page.includes('/404') && !page.includes('/stats') })],
   image: { service: { entrypoint: 'astro/assets/services/noop' } },
   build: { inlineStylesheets: 'always' },
   vite: { server: { fs: { allow: ['../..'] } } },
