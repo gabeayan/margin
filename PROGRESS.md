@@ -94,7 +94,7 @@ Acceptance checklist from SPEC.md §7. Check an item only when it passes lint, t
 - [x] 69. `pnpm site:screenshots` captures real app screenshots in light and dark. — `scripts/screenshots.mjs`, light + dark.
 - [x] 70. Responsive 360–1920 px; semantic HTML; alt text; visible focus. — e2e checks 360–1920 px overflow.
 - [x] 71. SEO: titles, meta descriptions, Open Graph image, sitemap, robots.txt. — titles, descriptions, OG image, sitemap, robots (e2e).
-- [ ] 72. Lighthouse ≥ 95 in all four categories on the home page.
+- [x] 72. Lighthouse ≥ 95 in all four categories on the home page. — live 2026-12-15: 100/100/100/100 home and tool, mobile and desktop.
 
 ## Testing and deployment
 
@@ -106,8 +106,8 @@ Acceptance checklist from SPEC.md §7. Check an item only when it passes lint, t
 - [x] 78. Playwright: print report. — e2e.
 - [x] 79. Playwright: site links and open-tool button. — e2e site.spec.ts.
 - [x] 80. GitHub Actions CI runs lint, typecheck, test, build, e2e. — `.github/workflows/ci.yml`.
-- [ ] 81. Public repo `margin`, GitHub Pages via Actions; workflow green.
-- [ ] 82. Playwright suite passes against the live URL.
-- [ ] 83. References not in repo or history; no standards text public.
+- [x] 81. Public repo `margin`, GitHub Pages via Actions; workflow green. — github.com/gabeayan/margin; Pages via Actions; CI green.
+- [x] 82. Playwright suite passes against the live URL. — 15/15 against https://gabeayan.github.io/margin/.
+- [x] 83. References not in repo or history; no standards text public. — `git log --all --name-only` has no PDFs, references or validation files.
 - [x] 84. Independent recompute script agrees with engine (3 gear, 3 bearing, 3 drivetrain cases). — `pnpm recompute`: 44 values agree.
 - [x] 85. Repo and live site free of TODO/FIXME/lorem/placeholder/fake claims (or listed in OPEN_ITEMS). — `pnpm scan` clean.
