@@ -454,7 +454,7 @@ input:not([type='checkbox']) {
   padding: 0 10px !important;
 }
 .help {
-  font-size: 0.78rem;
+  font-size: max(12px, 0.78rem);
   color: var(--ink-2);
   margin: 0;
 }
@@ -842,14 +842,14 @@ dl.kv dd {
 code.eq,
 code.sub {
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: max(12px, 0.78rem);
   overflow-wrap: anywhere;
 }
 code.sub {
   color: var(--ink-2);
 }
 .src {
-  font-size: 0.72rem;
+  font-size: max(12px, 0.72rem);
   color: var(--ink-2);
   font-style: italic;
 }

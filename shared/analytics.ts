@@ -52,6 +52,8 @@ function enabled(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   if (location.hostname !== config.analytics.host) return false;
   if (navigator.webdriver) return false;
+  // Headless browsers, Lighthouse and crawlers are not people.
+  if (/HeadlessChrome|Lighthouse|bot|crawl|spider|slurp/i.test(navigator.userAgent)) return false;
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
   if (nav.doNotTrack === '1' || nav.globalPrivacyControl === true) return false;
   return !isOptedOut();
