@@ -22,7 +22,7 @@ pnpm lint && pnpm typecheck && pnpm test   # engine and tool units
 pnpm build                                 # dist/ (site at /, tool at /app/); honours MARGIN_BASE
 pnpm e2e                                   # Playwright against a local preview of dist/
 pnpm recompute                             # independent recomputation of 9 reference cases
-pnpm scan                                  # TODO / placeholder / fabricated-claim scan
+pnpm scan                                  # unfinished-work and fabricated-claim scan
 ```
 
 Build for GitHub Pages locally with `MARGIN_BASE=/margin/ pnpm build`, then run the e2e suite with
