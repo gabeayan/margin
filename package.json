@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.9",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
@@ -16,5 +18,15 @@
     "recompute": "node scripts/recompute.mjs",
     "scan": "node scripts/scan.mjs"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "@playwright/test": "1.57.0",
+    "esbuild": "0.25.12",
+    "eslint": "^9",
+    "eslint-plugin-react-hooks": "^5",
+    "globals": "^17.15.0",
+    "prettier": "^3",
+    "typescript": "~5.7",
+    "typescript-eslint": "^8"
+  }
 }

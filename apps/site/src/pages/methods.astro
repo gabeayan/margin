@@ -1,0 +1,92 @@
+---
+import { BEARINGS, MATERIALS } from '@margin/engine';
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL;
+---
+
+<Base
+  title="Methods and sources"
+  path="methods/"
+  description="The equations, standards clauses and textbook sources behind each Margin check, and the limits of each method."
+>
+  <article class="wrap narrow prose">
+    <h1>Methods and sources</h1>
+    <p class="lede">
+      This page lists the equations each module uses and where each one comes from. Margin implements the equations and cites
+      them; it does not reproduce the text of any standard. Results are screening-level and do not replace finite element analysis,
+      physical testing or review by a qualified engineer.
+    </p>
+
+    <h2>References</h2>
+    <ul>
+      <li><strong>AGMA 2001-D04</strong>: ANSI/AGMA 2001-D04, <em>Fundamental Rating Factors and Calculation Methods for Involute Spur and Helical Gear Teeth</em>. Primary source for gear ratings.</li>
+      <li><strong>Shigley 10e</strong>: Budynas and Nisbett, <em>Shigley's Mechanical Engineering Design</em>, 10th edition. Primary source for gear geometry, bearing life and worked examples.</li>
+      <li><strong>Dudley 2e</strong>: <em>Dudley's Handbook of Practical Gear Design and Manufacture</em>, 2nd edition. Cross-check only.</li>
+      <li><strong>MH 27e</strong>: <em>Machinery's Handbook</em>, 27th edition. Used only for the static equivalent bearing load, where the primary sources give no equation.</li>
+      <li><strong>SKF product pages</strong>: bearing dimensions and load ratings, one link per bearing in the tool.</li>
+    </ul>
+    <p>Where AGMA 2001-D04 and Shigley disagree, Margin follows AGMA and records the difference in the project's decision log.</p>
+
+    <h2 id="drivetrain">1. Drivetrain torque and speed</h2>
+    <table class="eqs">
+      <thead><tr><th scope="col">Quantity</th><th scope="col">Equation</th><th scope="col">Source</th></tr></thead>
+      <tbody>
+        <tr><td>Input shaft torque and speed</td><td><code>T₀ = Tₑ · r_CVT · η_belt,  n₀ = nₑ / r_CVT</code></td><td>Shigley 10e Eq. 3-43 (H = Tω) and §13-13</td></tr>
+        <tr><td>Each gear stage</td><td><code>T_k+1 = T_k · (N_G/N_P) · η_mesh,  n_k+1 = n_k · N_P/N_G</code></td><td>Shigley 10e Eqs. 13-30, 13-31, 13-33</td></tr>
+        <tr><td>Wheel torque, vehicle speed, tractive force</td><td><code>T_w = T_out · r_FD · η_FD,  v = ω_w · r,  F = T_w / r</code></td><td>Statics of a rolling wheel</td></tr>
+        <tr><td>Efficiency guidance</td><td>Mesh about 98 % (1–2 % loss per mesh); belt 70–96 %</td><td>Shigley 10e §18-2, §17-2; Dudley 2e Table 2.1</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Load cases.</strong> CVT low uses peak engine torque at its speed (or the maximum of a torque curve). CVT high uses governed speed, with torque from the curve if given, otherwise peak torque (conservative). The gear and bearing checks use the case you choose; CVT low is the default because it gives the highest torque on every shaft.</p>
+    <p class="limit"><strong>Limits:</strong> steady state only. Belt slip, shift dynamics, driveline shock and rolling resistance are not modelled.</p>
+
+    <h2 id="gears">2. Spur gear stress (AGMA 2001-D04)</h2>
+    <table class="eqs">
+      <thead><tr><th scope="col">Quantity</th><th scope="col">Equation</th><th scope="col">Source</th></tr></thead>
+      <tbody>
+        <tr><td>Transmitted load</td><td><code>W_t = 2T / d</code></td><td>AGMA 2001-D04 Eq. 18</td></tr>
+        <tr><td>Radial load</td><td><code>W_r = W_t tan φ</code></td><td>Shigley 10e §13-14</td></tr>
+        <tr><td>Contact stress</td><td><code>s_c = C_p √(W_t K_o K_v K_s (K_m / (d F)) (C_f / I))</code></td><td>AGMA 2001-D04 Eq. 1</td></tr>
+        <tr><td>Bending stress</td><td><code>s_t = W_t K_o K_v K_s (P_d / F) (K_m K_B / J)</code></td><td>AGMA 2001-D04 Eq. 10</td></tr>
+        <tr><td>Contact safety factor</td><td><code>S_H = (s_ac Z_N C_H / (K_T K_R)) / s_c</code></td><td>AGMA 2001-D04 Eq. 4; Shigley 10e Eq. 14-42</td></tr>
+        <tr><td>Bending safety factor</td><td><code>S_F = (s_at Y_N / (K_T K_R)) / s_t</code></td><td>AGMA 2001-D04 Eq. 13; Shigley 10e Eq. 14-41</td></tr>
+        <tr><td>Overload factor K_o</td><td>Table by power source and driven machine, or your value</td><td>Shigley 10e Fig. 14-17 (AGMA cl. 9 gives no values)</td></tr>
+        <tr><td>Dynamic factor K_v</td><td><code>K_v = ((C + √v_t)/C)^B,  B = 0.25(A_v − 5)^0.667,  C = 50 + 56(1 − B)</code>; v_t max check</td><td>AGMA 2001-D04 Eqs. 21–24</td></tr>
+        <tr><td>Size factor K_s</td><td>Unity, or <code>1.192 (F√Y / P_d)^0.0535</code> (at least 1)</td><td>AGMA 2001-D04 cl. 20.2; Shigley 10e §14-10, Table 14-2</td></tr>
+        <tr><td>Load distribution K_m</td><td><code>K_m = 1 + C_mc (C_pf C_pm + C_ma C_e)</code></td><td>AGMA 2001-D04 Eqs. 37–42, Table 2</td></tr>
+        <tr><td>Rim thickness K_B</td><td><code>K_B = 1.6 ln(2.242 / m_B)</code> for m_B &lt; 1.2, else 1</td><td>AGMA 2001-D04 Eq. 17; Shigley 10e Eq. 14-40</td></tr>
+        <tr><td>Geometry factor J</td><td>Read from the textbook chart, interpolated in 1/N; or your value</td><td>Shigley 10e Fig. 14-6 (digitized, flagged)</td></tr>
+        <tr><td>Geometry factor I</td><td><code>I = (cos φ sin φ / 2) · m_G/(m_G + 1)</code></td><td>Shigley 10e Eq. 14-23</td></tr>
+        <tr><td>Elastic coefficient C_p</td><td><code>C_p = √(1 / (π[(1−ν_P²)/E_P + (1−ν_G²)/E_G]))</code></td><td>AGMA 2001-D04 Eq. 31</td></tr>
+        <tr><td>Stress cycle factors Y_N, Z_N</td><td>Material curves to 3×10⁶ (bending) and 10⁷ (pitting), then upper or lower curve; <code>N = 60 L n</code></td><td>AGMA 2001-D04 Figs. 17, 18, Eq. 48</td></tr>
+        <tr><td>Reliability K_R, temperature K_T</td><td>K_R at 0.5, 0.9, 0.99, 0.999, 0.9999; K_T = 1 up to 250 °F</td><td>AGMA 2001-D04 Table 11, cl. 19</td></tr>
+        <tr><td>Surface condition C_f</td><td>Unity unless a detrimental finish is known</td><td>AGMA 2001-D04 cl. 13</td></tr>
+        <tr><td>Hardness ratio C_H</td><td><code>1 + A(m_G − 1)</code> (through hardened) or <code>1 + B(450 − HB_G)</code> (case-hardened pinion)</td><td>AGMA 2001-D04 cl. 14, Eqs. 32–35</td></tr>
+        <tr><td>Allowable stresses s_at, s_ac</td><td>Through hardened: <code>s_at = 77.3 HB + 12 800</code>, <code>s_ac = 322 HB + 29 100</code> psi (grade 1); carburized: table values</td><td>AGMA 2001-D04 Figs. 8, 9, Tables 3, 4</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Materials.</strong> The library has {MATERIALS.length} entries: 1045, 4140 and 4340 quenched and tempered at the hardness values Shigley 10e Tables A-21 and A-23 list, and 8620 and 9310 carburized to 58–64 HRC. AGMA ties allowable stress to hardness, heat treatment and grade rather than alloy name, so the alloy is a label. Every entry is flagged: confirm the hardness your heat treater can reach in your section size.</p>
+    <p><strong>Fixes.</strong> Minimum face width is found by solving for the target safety factor and rounding up, limited to F/d ≤ 2 where the AGMA load-distribution method applies. Material fixes try harder library entries. Pitch fixes try the next standard sizes from Shigley 10e Table 13-2 with the same tooth counts. Each fix's predicted result comes from re-running the full check.</p>
+    <p class="limit"><strong>Limits:</strong> external spur gears only; J chart for 20° full-depth teeth with 12 or more teeth; single load case for the whole life (no duty cycle); no scuffing, wear, micropitting or yield check; gear blank at or below 250 °F.</p>
+
+    <h2 id="bearings">3. Bearing loads and life</h2>
+    <table class="eqs">
+      <thead><tr><th scope="col">Quantity</th><th scope="col">Equation</th><th scope="col">Source</th></tr></thead>
+      <tbody>
+        <tr><td>Gear mesh forces on each shaft</td><td>W_t along the pitch-line velocity, W_r toward the gear centre; equal and opposite on the mating gear</td><td>Shigley 10e §13-14</td></tr>
+        <tr><td>Bearing reactions</td><td><code>R_B = −Σ F_i (z_i − z_A)/(z_B − z_A),  R_A = −ΣF − R_B</code> in two planes, <code>R = √(R_x² + R_y²)</code></td><td>Static equilibrium (Shigley 10e §3-1, §3-2)</td></tr>
+        <tr><td>Equivalent radial load</td><td><code>F_e = X V F_r + Y F_a</code></td><td>Shigley 10e Eq. 11-12, Table 11-1</td></tr>
+        <tr><td>Rating life</td><td><code>L10 = (C / (a_f F_e))³ · 10⁶ / (60 n)</code> hours</td><td>Shigley 10e Eq. 11-3, §11-5, Table 11-5</td></tr>
+        <tr><td>Reliability adjustment (optional)</td><td><code>L_R = L10 · [x₀ + (θ − x₀)(ln 1/R)^(1/b)]</code>, x₀ = 0.02, θ − x₀ = 4.439, b = 1.483</td><td>Shigley 10e Eq. 11-9, Ex. 11-3</td></tr>
+        <tr><td>Static equivalent load and safety</td><td><code>P₀ = max(0.6 F_r + 0.5 F_a, F_r),  S₀ = C₀ / P₀</code></td><td>MH 27e p. 2322 Eqs. 24–25, Table 36; Shigley 10e §11-6</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Bearing library.</strong> {BEARINGS.length} SKF deep-groove ball bearings (60, 62 and 63 series, 10–50 mm bore) with bore, outside diameter, width, C, C₀ and limiting speed, each linked to its SKF product page. Every entry is marked unverified until someone checks it against the catalog. The bearing loads use the nominal transmitted load; dynamic and shock effects are covered by the application factor, as Shigley §11-5 describes.</p>
+    <p><strong>Fixes.</strong> The smallest library bearings (by outside diameter) that meet the target life and static safety, with the same bore first. If no same-bore bearing works, Margin offers larger bores and says the shaft seat must grow.</p>
+    <p class="limit"><strong>Limits:</strong> rigid shaft, simply supported at bearing centres; deep-groove ball bearings only; no fits, preload, lubrication or contamination life factors; static safety target is user-set because the core references give no recommended value.</p>
+
+    <h2>Tests</h2>
+    <p>Each engine function has a unit test against a hand-worked reference. The gear module reproduces Shigley 10e Example 14-4 (bending S<sub>F</sub> 5.62 and 6.82, contact S<sub>H</sub> 1.69 and 1.52). The bearing module reproduces Examples 11-3 and 11-4. These checks show the equations are implemented as published; they are not an independent validation of the methods for your gearbox.</p>
+    <p><a href={`${base}app/`}>Open the tool</a></p>
+  </article>
+</Base>

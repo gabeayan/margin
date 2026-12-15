@@ -176,7 +176,7 @@ missing.
 
 ## 6. Backlog (not built in v1)
 
-Helical gears; shaft fatigue; keyways; splines; stress concentrations; welded joints; idler or
+Bearing fit guidance (E-023); helical gears; shaft fatigue; keyways; splines; stress concentrations; welded joints; idler or
 reverse shafts; switchable ratios; CAD import; accounts; backend; payments; dashboards;
 analytics; duty-cycle (Miner's rule) loading; tapered and cylindrical roller bearings; AGMA 908
 analytical J and I; momentary overload / yield check (AGMA 16.3); scuffing and wear.

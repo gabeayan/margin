@@ -16,6 +16,16 @@ Reference abbreviations:
 - **D-004 One Pages artefact.** `pnpm build` writes the site to `dist/` and the tool to `dist/app/`. Base path from `MARGIN_BASE` (e.g. `/margin/`).
 - **D-005 Product config.** `margin.config.json` holds `productName`, `FEEDBACK_EMAIL`, `repoUrl`. Both apps import it.
 - **D-006 Status thresholds (UX rule, not engineering data).** pass ≥ 1.10 × target; marginal between target and 1.10 × target; fail below target. Chosen so students see "close to the line" before it fails.
+- **D-007 Visual system.** "Precision instrument": neutral paper/graphite surfaces, one ink-blue accent (#0a5c8a light, lighter in dark), system UI font for text and a monospace face for every number, hairline rules instead of shadows. Status is always an icon plus a word (Pass / Marginal / Fail / Incomplete), never colour alone. Tokens live in `shared/tokens.css` and are shared by the tool and the site.
+- **D-008 Schematic is not to scale.** Shafts are drawn at a fixed pitch and gears are drawn in proportion to each other's pitch radii, so labels never collide. The schematic is labelled "not to scale". Below 760 px it scrolls horizontally rather than shrinking text below legibility.
+- **D-009 Engine shipped as TypeScript source.** `@margin/engine` exports `src/index.ts`; Vite and Astro compile it. No separate build artefact to drift. `pnpm recompute` bundles it with esbuild for Node.
+- **D-010 Hash routing in the tool.** GitHub Pages has no SPA fallback; hash routes (`#/gears`) work at any base path without a 404 redirect hack.
+- **D-011 Storage.** Designs live in `localStorage` (`margin.designs.v1`), autosaved 250 ms after the last change. Nothing leaves the browser.
+- **D-012 robots.txt at a sub-path.** On a project Pages site the real robots.txt is the user-site root, which this repo does not control. Margin still emits `robots.txt` at its base (allow all + sitemap URL) so it is correct if served at a domain root.
+- **D-013 Example design values.** The bundled example is tuned so it shows every status: 14 pass, 2 marginal, 4 fail (input bearing A life, stage 2 pinion bending and contact). Its numbers are illustration values, labelled as such in the UI and the design notes, not data for a real engine or vehicle.
+- **D-014 Removed unsourced UI hints.** Overload factor labels show only Shigley Fig. 14-17's own categories (no "electric motor"-style examples), and the Av help cites ANSI/AGMA 2015-1-A01 per AGMA cl. 8.3 instead of suggesting values by manufacturing process.
+- **D-015 Playwright version.** 1.57.0 with its matching Chromium; CI installs the browser with `playwright install --with-deps chromium`.
+- **D-016 Recompute independence.** `scripts/recompute.mjs` never imports engine code for the "independent" side: G1 and B1 use the textbook's published answers (Shigley Ex. 14-4, Ex. 11-4); G2, G3, B2, B3 and D1–D3 are re-derived in the script from the cited equations (AGMA in US units). Tolerance 1 % for published answers (rounded in the book), 0.1 % or tighter otherwise.
 
 ## Engineering decisions
 
@@ -39,3 +49,6 @@ Reference abbreviations:
 - **E-018 Bearing data source.** Shigley Table 11-2 gives 02-series ratings but is not a manufacturer catalog and differs from current SKF values (e.g. 6205: Shigley C10 14.0 kN, SKF 14.8 kN). The prompt requires manufacturer catalog values: Margin uses SKF product pages (read 2026-12-15 with a JS-capable browser), every entry `verified: false`.
 - **E-019 Gear loads for bearings.** Bearing reactions use the nominal transmitted load Wt (no Ko, Kv) and the application factor af per Shigley §11-5; gear stress uses Ko and Kv per AGMA.
 - **E-020 Load case.** Default design load case is CVT low at peak engine torque (highest torque on every shaft). Speed for cycles and bearing hours is the shaft speed in that case. This is a single-point screening case; duty cycles are in the backlog.
+- **E-021 Static bearing check uses unfactored loads.** C0/P0 is computed with the nominal reactions (no application factor), matching the definition of C0 as a static load at standstill or slow rotation (Shigley §11-6). The fatigue check applies af.
+- **E-022 CVT-high case torque.** With no torque curve, the CVT-high case uses peak torque at governed speed. This overstates torque at CVT high (conservative) and is stated in the drivetrain assumptions. With a torque curve, torque at governed speed is interpolated.
+- **E-023 Bearing fit guidance (stretch) not built.** The core references give shaft and housing fit tables only by bearing class and load regime in a form that would need to be transcribed (standards text). Not shipped; listed in SPEC backlog.

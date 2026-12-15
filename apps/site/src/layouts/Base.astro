@@ -1,0 +1,85 @@
+---
+import config from '../../../../margin.config.json';
+import '../styles/site.css';
+
+interface Props {
+  title: string;
+  description: string;
+  path?: string;
+}
+const { title, description, path = '' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const canonical = new URL(`${base}${path}`, Astro.site).href;
+const og = new URL(`${base}og.png`, Astro.site).href;
+const fullTitle = path === '' ? `${config.productName}: ${config.tagline}` : `${title} · ${config.productName}`;
+const current = path;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f6f5f1" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="sitemap" href={`${base}sitemap-index.xml`} />
+    <script is:inline>
+      try {
+        var t = JSON.parse(localStorage.getItem('margin.settings') || '{}').theme;
+        if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.theme = 'dark';
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-head">
+      <div class="wrap head-row">
+        <a class="brand" href={base} aria-label={`${config.productName} home`}>
+          <span class="brand-mark" aria-hidden="true">M</span>{config.productName}
+        </a>
+        <nav aria-label="Site">
+          <ul>
+            <li><a href={`${base}#how`} >How it works</a></li>
+            <li><a href={`${base}methods/`} aria-current={current === 'methods/' ? 'page' : undefined}>Methods</a></li>
+            <li><a href={`${base}feedback/`} aria-current={current === 'feedback/' ? 'page' : undefined}>Feedback</a></li>
+            <li><a class="btn primary" href={`${base}${config.toolPath}`} data-testid="nav-open-tool">Open the tool</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-foot">
+      <div class="wrap foot-grid">
+        <div>
+          <p class="brand small"><span class="brand-mark" aria-hidden="true">M</span>{config.productName}</p>
+          <p>Free design checks for student gearboxes. No account, no paywall. Everything runs in your browser.</p>
+        </div>
+        <div>
+          <p>
+            Results are screening-level. They do not replace FEA, physical testing or review by a qualified engineer.
+          </p>
+          <ul class="foot-links">
+            <li><a href={`${base}${config.toolPath}`}>Tool</a></li>
+            <li><a href={`${base}methods/`}>Methods and sources</a></li>
+            <li><a href={`${base}feedback/`}>Feedback</a></li>
+            <li><a href={config.repoUrl}>Source code</a></li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

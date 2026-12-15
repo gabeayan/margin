@@ -1,0 +1,54 @@
+/*
+ * Margin visual system (DECISIONS D-007): a precision instrument.
+ * Warm paper and graphite ink, one ink-blue accent, hairline rules, monospaced tabular numerals.
+ * Status always pairs colour with an icon and a word. Contrast pairs are WCAG AA or better.
+ */
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #efede7;
+  --ink: #16181a;
+  --ink-2: #4a4f55;
+  --rule: #d9d6cd;
+  --rule-strong: #b9b5aa;
+  --accent: #0a5c8a;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3eef5;
+  --pass: #1e6b39;
+  --pass-soft: #e4f1e8;
+  --marginal: #8a5300;
+  --marginal-soft: #f8edd9;
+  --fail: #b42318;
+  --fail-soft: #fbe6e3;
+  --incomplete: #5d6166;
+  --incomplete-soft: #ebeae6;
+  --focus: #0a5c8a;
+  --sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+  --radius: 6px;
+  --space: 8px;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #111315;
+  --surface: #181b1e;
+  --surface-2: #202428;
+  --ink: #ecebe6;
+  --ink-2: #a9adb2;
+  --rule: #2f3439;
+  --rule-strong: #474d54;
+  --accent: #7cc0ec;
+  --accent-ink: #0b1720;
+  --accent-soft: #16303f;
+  --pass: #6fd096;
+  --pass-soft: #15291d;
+  --marginal: #ecb35c;
+  --marginal-soft: #2e2413;
+  --fail: #ff8a80;
+  --fail-soft: #33191a;
+  --incomplete: #a3a8ae;
+  --incomplete-soft: #24272b;
+  --focus: #7cc0ec;
+  color-scheme: dark;
+}

@@ -17,3 +17,5 @@ blob-report/
 .claude/settings.local.json
 .claude/.cc-writes/
 apps/site/public/screenshots/*.tmp.png
+
+.pnpm-store/

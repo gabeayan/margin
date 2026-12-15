@@ -1,0 +1,37 @@
+---
+import config from '../../../../margin.config.json';
+import Base from '../layouts/Base.astro';
+const email = (config.FEEDBACK_EMAIL ?? '').trim();
+const subject = encodeURIComponent(`${config.productName} feedback`);
+---
+
+<Base title="Feedback" path="feedback/" description={`How to send feedback on ${config.productName}, and what kind of feedback helps most.`}>
+  <article class="wrap narrow prose">
+    <h1>Feedback</h1>
+    <p class="lede">{config.productName} is built for students, and it gets better when students tell us where it falls short.</p>
+    <h2>What helps most</h2>
+    <ul>
+      <li><strong>A wrong or surprising number.</strong> Tell us the inputs (export the design as JSON and attach it), the check, what you expected and where your number came from.</li>
+      <li><strong>A step you didn't understand.</strong> Which check, which line of Show the math, and what was unclear.</li>
+      <li><strong>Data errors.</strong> A bearing rating or material value that doesn't match the catalog or reference it cites.</li>
+      <li><strong>A check you needed that isn't there.</strong> What you were designing and what you had to work out by hand.</li>
+      <li><strong>Anything that broke.</strong> Your browser, what you clicked, and what happened.</li>
+    </ul>
+    <h2>How to send it</h2>
+    {
+      email ? (
+        <p>
+          <a class="btn primary" href={`mailto:${email}?subject=${subject}`} data-testid="feedback-mailto">
+            Email {email}
+          </a>
+        </p>
+      ) : (
+        <p data-testid="feedback-no-email">
+          A feedback email address has not been set up yet. Until then, open an issue on the{' '}
+          <a href={`${config.repoUrl}/issues`}>project's GitHub page</a>.
+        </p>
+      )
+    }
+    <p>Please don't send anything confidential. Designs live in your own browser, and we never see them unless you send them.</p>
+  </article>
+</Base>

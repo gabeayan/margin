@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL;
+---
+
+<Base title="Page not found" path="404/" description="This page does not exist.">
+  <article class="wrap narrow prose">
+    <h1>Page not found</h1>
+    <p>That page doesn't exist. Try the <a href={base}>home page</a> or <a href={`${base}app/`}>open the tool</a>.</p>
+  </article>
+</Base>
