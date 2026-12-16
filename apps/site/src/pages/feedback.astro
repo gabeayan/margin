@@ -73,6 +73,13 @@ import Base from '../layouts/Base.astro';
       } else {
         status.textContent = r.error;
         status.classList.add('bad');
+        if (r.mailto) {
+          const a = document.createElement('a');
+          a.href = r.mailto;
+          a.textContent = 'Open a prefilled email';
+          a.dataset.testid = 'feedback-mailto';
+          status.append(' ', a);
+        }
       }
     });
   }

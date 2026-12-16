@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { feedbackKeySet, mockFeedback, sentBody } from './helpers';
 
 test('home page: promise, free statement and open-tool button', async ({ page }) => {
   await page.goto('./');
@@ -47,11 +48,7 @@ test('navigation links work and every internal link resolves', async ({
 });
 
 test('feedback form sends without opening an email program', async ({ page }) => {
-  const sent: string[] = [];
-  await page.route('https://formsubmit.co/**', async (route) => {
-    sent.push(route.request().postData() ?? '');
-    await route.fulfill({ json: { success: 'true' } });
-  });
+  const sent = await mockFeedback(page);
   await page.goto('./');
   await expect(page.getByTestId('nav-feedback')).toBeVisible();
   await page.getByTestId('nav-feedback').click();
@@ -61,9 +58,15 @@ test('feedback form sends without opening an email program', async ({ page }) =>
   await page.getByTestId('feedback-message').fill('The bearing step was confusing.');
   await page.getByTestId('feedback-email').fill('student@uni.edu');
   await page.getByTestId('feedback-send').click();
+  if (!feedbackKeySet) {
+    // No Web3Forms key yet: nothing is sent and a prefilled email is offered instead.
+    await expect(page.getByTestId('feedback-mailto')).toHaveAttribute('href', /^mailto:.+@/);
+    expect(sent).toHaveLength(0);
+    return;
+  }
   await expect(page.getByTestId('feedback-status')).toHaveText('Sent. Thank you.');
   expect(sent).toHaveLength(1);
-  expect(JSON.parse(sent[0]!)).toMatchObject({
+  expect(sentBody(sent[0]!)).toMatchObject({
     Message: 'The bearing step was confusing.',
     email: 'student@uni.edu',
   });

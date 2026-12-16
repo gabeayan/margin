@@ -4,10 +4,10 @@ Things only a person can finish, or that ship flagged. Each is visible to users 
 
 ## Needs you
 
-1. **Activate the feedback form.** `FEEDBACK_EMAIL` in `margin.config.json` is your address
-   (the FormSubmit alias's activation link would not open). Click "Activate Form" in the
-   FormSubmit email sent to that address; until then the form says it couldn't send. The address
-   is visible in the page source; once activation works, FormSubmit's random alias can replace it.
+1. **Turn on direct feedback sending.** FormSubmit is gone; the forms now post to Web3Forms.
+   Get a free access key at https://web3forms.com (enter gabeayan@gmail.com; the key arrives by
+   email), put it in `WEB3FORMS_KEY` in `margin.config.json`, and push (or send it to Claude).
+   The key is meant to be public. Until then, Send offers a prefilled email to `FEEDBACK_EMAIL`.
 2. **Your gearbox numbers.** `docs/validation/baja-gearbox.md` (git-ignored) has every field blank,
    so `packages/engine/test/validation.test.ts` skips its comparisons. Fill in the inputs and your
    hand results; `pnpm test` will then compare the engine against them.

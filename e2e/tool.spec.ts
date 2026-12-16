@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { checkCard, freshTool } from './helpers';
+import { checkCard, feedbackKeySet, freshTool, mockFeedback, sentBody } from './helpers';
 
 test('load the example, see a failing bearing, swap it and watch it pass', async ({ page }) => {
   await freshTool(page, 'drivetrain');
@@ -205,11 +205,7 @@ test('an imported example is your own design and can be opened', async ({ page }
 });
 
 test('feedback dialog sends from inside the tool, optionally with the design', async ({ page }) => {
-  const sent: string[] = [];
-  await page.route('https://formsubmit.co/**', async (route) => {
-    sent.push(route.request().postData() ?? '');
-    await route.fulfill({ json: { success: 'true' } });
-  });
+  const sent = await mockFeedback(page);
   await freshTool(page, 'gears');
   await page.getByTestId('feedback-open').click();
   const dialog = page.getByTestId('feedback-dialog');
@@ -217,11 +213,16 @@ test('feedback dialog sends from inside the tool, optionally with the design', a
   await dialog.getByTestId('fb-message').fill('Stage 2 pinion bending looks high.');
   await dialog.getByLabel(/Attach my current design/).check();
   await dialog.getByTestId('fb-send').click();
-  await expect(dialog.getByTestId('fb-status')).toHaveText('Sent. Thank you.');
-  const body = JSON.parse(sent[0]!) as Record<string, string>;
-  expect(body.Message).toBe('Stage 2 pinion bending looks high.');
-  expect(body['Sent from']).toBe('Tool: #/gears');
-  expect(JSON.parse(body['Design JSON']!).stages).toHaveLength(2);
+  if (feedbackKeySet) {
+    await expect(dialog.getByTestId('fb-status')).toHaveText('Sent. Thank you.');
+    const body = sentBody(sent[0]!);
+    expect(body.Message).toBe('Stage 2 pinion bending looks high.');
+    expect(body['Sent from']).toBe('Tool: #/gears');
+    expect(JSON.parse(body['Design JSON']!).stages).toHaveLength(2);
+  } else {
+    await expect(dialog.getByTestId('fb-mailto')).toHaveAttribute('href', /^mailto:.+@/);
+    expect(sent).toHaveLength(0);
+  }
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });

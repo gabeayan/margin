@@ -18,9 +18,11 @@ export function FeedbackDialog({ open, onClose }: { open: boolean; onClose: () =
   const [email, setEmail] = useState('');
   const [attach, setAttach] = useState(false);
   const [honey, setHoney] = useState('');
-  const [state, setState] = useState<{ kind: 'idle' | 'sending' | 'sent' | 'error'; text: string }>(
-    { kind: 'idle', text: '' },
-  );
+  const [state, setState] = useState<{
+    kind: 'idle' | 'sending' | 'sent' | 'error';
+    text: string;
+    mailto?: string;
+  }>({ kind: 'idle', text: '' });
 
   useEffect(() => {
     const d = ref.current;
@@ -48,7 +50,7 @@ export function FeedbackDialog({ open, onClose }: { open: boolean; onClose: () =
       setMessage('');
       setAttach(false);
       setState({ kind: 'sent', text: 'Sent. Thank you.' });
-    } else setState({ kind: 'error', text: r.error });
+    } else setState({ kind: 'error', text: r.error, mailto: r.mailto });
   };
 
   return (
@@ -145,6 +147,14 @@ export function FeedbackDialog({ open, onClose }: { open: boolean; onClose: () =
             data-testid="fb-status"
           >
             {state.text}
+            {state.mailto && (
+              <>
+                {' '}
+                <a href={state.mailto} data-testid="fb-mailto">
+                  Open a prefilled email
+                </a>
+              </>
+            )}
           </p>
         </div>
       </form>
