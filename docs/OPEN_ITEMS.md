@@ -4,10 +4,10 @@ Things only a person can finish, or that ship flagged. Each is visible to users 
 
 ## Needs you
 
-1. **Activate the feedback form.** FormSubmit sent an "Activate Form" email to the address in
-   `margin.config.json` (`FEEDBACK_EMAIL`). Click it once; until then the form says it couldn't
-   send. Optional: FormSubmit's activation also gives a random alias. Put it in `FEEDBACK_EMAIL`
-   to keep your address out of the page source.
+1. **Activate the feedback form.** `FEEDBACK_EMAIL` in `margin.config.json` is your address
+   (the FormSubmit alias's activation link would not open). Click "Activate Form" in the
+   FormSubmit email sent to that address; until then the form says it couldn't send. The address
+   is visible in the page source; once activation works, FormSubmit's random alias can replace it.
 2. **Your gearbox numbers.** `docs/validation/baja-gearbox.md` (git-ignored) has every field blank,
    so `packages/engine/test/validation.test.ts` skips its comparisons. Fill in the inputs and your
    hand results; `pnpm test` will then compare the engine against them.
